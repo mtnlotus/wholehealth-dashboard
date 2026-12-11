@@ -3,6 +3,7 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import type { Goal } from "coach-notes";
 import type { TabId } from "../../components/PatientHeader";
 import { EmptyState } from "../../components/EmptyState";
+import { GasRating } from "../../components/GasRating";
 import { GaugeArc } from "../../components/GaugeArc";
 import { ReadinessBar } from "../../components/ScoreBar";
 import { useAppStore } from "../../store/appStore";
@@ -103,6 +104,9 @@ function GoalRow({ goal }: { goal: Goal }) {
           )}
         </div>
       )}
+
+      {/* Goal Attainment Scaling */}
+      <GasRating goal={goal} />
 
       {/* Dates + status row */}
       <div

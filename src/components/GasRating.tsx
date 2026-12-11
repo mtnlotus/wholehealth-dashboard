@@ -1,0 +1,80 @@
+import { GAS_LEVELS, type Goal } from "coach-notes";
+
+/** Goal Attainment Scaling levels, lowest to highest. */
+const LEVELS = [-2, -1, 0, 1, 2] as const;
+
+/** Red (much less than expected) → amber (expected) → green (much better than expected). */
+const LEVEL_COLORS: Record<number, string> = {
+  [-2]: "#d04040",
+  [-1]: "#d4820a",
+  0: "#b0a030",
+  1: "#6aa84f",
+  2: "#3d9a50",
+};
+
+function signed(score: number): string {
+  return score > 0 ? `+${score}` : `${score}`;
+}
+
+/** Five-step -2..+2 scale with the rated level filled in. */
+function GasScale({ score }: { score: number }) {
+  return (
+    <div style={{ display: "flex", gap: 2, flexShrink: 0 }} aria-hidden="true">
+      {LEVELS.map((level) => (
+        <div
+          key={level}
+          style={{
+            width: 14,
+            height: 6,
+            borderRadius: 2,
+            background: level === score ? LEVEL_COLORS[level] : "var(--color-border)",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function GasScore({ rater, score }: { rater: string; score: number }) {
+  const display = GAS_LEVELS[score]?.display;
+  const text = display ? `${display} (${signed(score)})` : signed(score);
+  return (
+    <span
+      style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+      aria-label={`${rater} rating: ${text}`}
+    >
+      <span style={{ flexShrink: 0 }}>{rater}</span>
+      <GasScale score={score} />
+      <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{text}</span>
+    </span>
+  );
+}
+
+/**
+ * The goal's most recent Goal Attainment Scaling (GAS) ratings: the coach's and, when FHIR data
+ * supplies one, the Veteran's. Renders nothing when the goal has not been rated.
+ */
+export function GasRating({ goal }: { goal: Goal }) {
+  const { gas_score: coach, gas_patient_score: veteran } = goal;
+  if (coach === undefined && veteran === undefined) return null;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        columnGap: "1rem",
+        rowGap: "0.25rem",
+        fontSize: 12,
+        color: "var(--color-text-muted)",
+        flexWrap: "wrap",
+        marginLeft: "1.5rem",
+        marginTop: "0.3rem",
+      }}
+    >
+      <span style={{ fontWeight: 600, flexShrink: 0 }}>Goal attainment</span>
+      {coach !== undefined && <GasScore rater="Coach" score={coach} />}
+      {veteran !== undefined && <GasScore rater="Veteran" score={veteran} />}
+    </div>
+  );
+}
