@@ -10,10 +10,16 @@ interface AppState {
   smartClient: Client | null;
   phpData: PhpData | null;
   fhirBundle: fhirR4.Bundle | null;
+  // Problems the user should check in the current plan, e.g. notes and FHIR data for different
+  // patients
+  planWarnings: string[];
   // DocumentReferences loaded from a sample bundle in standalone mode
   standaloneDocRefs: fhirR4.DocumentReference[];
   // Binary URL → decoded text, populated when loading a sample bundle
   binaryCache: Record<string, string>;
+  // Plan resources (Patient, Goal, Observation, ...) loaded from a FHIR bundle; merged with any
+  // plan parsed from notes
+  loadedPlanBundle: fhirR4.Bundle | null;
   // DocumentReferences uploaded manually by the user (all launch modes)
   uploadedDocRefs: fhirR4.DocumentReference[];
   // IDs of notes that have already been auto-parsed (persists across tab navigation)
@@ -22,7 +28,9 @@ interface AppState {
   setSmartClient: (client: Client) => void;
   setPhpData: (data: PhpData) => void;
   setFhirBundle: (bundle: fhirR4.Bundle) => void;
+  setPlanWarnings: (warnings: string[]) => void;
   setStandaloneBundle: (refs: fhirR4.DocumentReference[], cache: Record<string, string>) => void;
+  setLoadedPlanBundle: (bundle: fhirR4.Bundle | null) => void;
   addUploadedDocRefs: (refs: fhirR4.DocumentReference[]) => void;
   removeUploadedDocRef: (id: string) => void;
   markNotesAutoProcessed: (ids: string[]) => void;
@@ -38,8 +46,10 @@ export const useAppStore = create<AppState>((set) => ({
   smartClient: null,
   phpData: null,
   fhirBundle: null,
+  planWarnings: [],
   standaloneDocRefs: [],
   binaryCache: {},
+  loadedPlanBundle: null,
   uploadedDocRefs: [],
   autoProcessedNoteIds: new Set(),
   selectedNoteIds: new Set(),
@@ -48,7 +58,11 @@ export const useAppStore = create<AppState>((set) => ({
   setSmartClient: (client) => set({ smartClient: client }),
   setPhpData: (data) => set({ phpData: data }),
   setFhirBundle: (bundle) => set({ fhirBundle: bundle }),
-  setStandaloneBundle: (refs, cache) => set({ standaloneDocRefs: refs, binaryCache: cache }),
+  setPlanWarnings: (warnings) => set({ planWarnings: warnings }),
+  // A newly loaded bundle replaces the notes source, so its notes are auto-parsed afresh.
+  setStandaloneBundle: (refs, cache) =>
+    set({ standaloneDocRefs: refs, binaryCache: cache, autoProcessedNoteIds: new Set() }),
+  setLoadedPlanBundle: (bundle) => set({ loadedPlanBundle: bundle }),
   addUploadedDocRefs: (refs) =>
     set((s) => ({ uploadedDocRefs: [...s.uploadedDocRefs, ...refs] })),
   removeUploadedDocRef: (id) =>
@@ -58,15 +72,18 @@ export const useAppStore = create<AppState>((set) => ({
     })),
   markNotesAutoProcessed: (ids) =>
     set((s) => ({ autoProcessedNoteIds: new Set([...s.autoProcessedNoteIds, ...ids]) })),
-  clearPlan: () => set({ phpData: null, fhirBundle: null, selectedNoteIds: new Set() }),
+  clearPlan: () =>
+    set({ phpData: null, fhirBundle: null, planWarnings: [], selectedNoteIds: new Set() }),
   reset: () =>
     set({
       launchMode: null,
       smartClient: null,
       phpData: null,
       fhirBundle: null,
+      planWarnings: [],
       standaloneDocRefs: [],
       binaryCache: {},
+      loadedPlanBundle: null,
       uploadedDocRefs: [],
       autoProcessedNoteIds: new Set(),
       selectedNoteIds: new Set(),

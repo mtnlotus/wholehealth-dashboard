@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { useBinaryContent } from "../../hooks/useBinaryContent";
 import { useDocumentReferences } from "../../hooks/useDocumentReferences";
 import { useSmartClient } from "../../hooks/useSmartClient";
+import { combinePlan } from "../../lib/fhirPlanMerge";
 import { fhirRequest } from "../../lib/fhirRequest";
 import { filesToDocumentReferences } from "../../lib/uploadedNoteHelpers";
 import { processNotes } from "../../lib/noteProcessingPipeline";
@@ -333,6 +334,7 @@ export function ClinicalNotesTab() {
 
   const setPhpData = useAppStore((s) => s.setPhpData);
   const setFhirBundle = useAppStore((s) => s.setFhirBundle);
+  const setPlanWarnings = useAppStore((s) => s.setPlanWarnings);
   const clearPlan = useAppStore((s) => s.clearPlan);
   const launchMode = useAppStore((s) => s.launchMode);
   const standaloneDocRefs = useAppStore((s) => s.standaloneDocRefs);
@@ -451,15 +453,20 @@ export function ClinicalNotesTab() {
         }
       }
 
-      setPhpData(phpData);
-      setFhirBundle(fhirBundle);
+      // Merge with any plan resources loaded from a FHIR bundle (/dev)
+      const plan = combinePlan({ phpData, fhirBundle }, useAppStore.getState().loadedPlanBundle);
+      if (plan) {
+        setPhpData(plan.phpData);
+        setFhirBundle(plan.fhirBundle);
+        setPlanWarnings(plan.warnings ?? []);
+      }
       navigate("/app?tab=summary");
     } catch (err) {
       setParseError(String(err));
     } finally {
       setParsing(false);
     }
-  }, [client, patientId, binaryCache, setPhpData, setFhirBundle, navigate]);
+  }, [client, patientId, binaryCache, setPhpData, setFhirBundle, setPlanWarnings, navigate]);
 
   function handleParseSelected() {
     const selectedNotes = allNotes.filter((dr) => selectedIds.has(dr.id ?? ""));

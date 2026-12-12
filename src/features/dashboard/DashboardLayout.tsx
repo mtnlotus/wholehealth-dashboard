@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router";
 import { PatientHeader, type TabId } from "../../components/PatientHeader";
+import { PlanWarnings } from "../../components/PlanWarnings";
 import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { HealthInventoryTab } from "./HealthInventoryTab";
 import { HealthRecordsTab } from "./HealthRecordsTab";
@@ -25,6 +26,7 @@ export function DashboardLayout() {
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg)" }}>
       <PatientHeader activeTab={activeTab} onTabChange={handleTabChange} />
+      <PlanWarnings />
       <main role="tabpanel" aria-label={activeTab}>
         {activeTab === "summary" && <SummaryTab onTabChange={handleTabChange} />}
         {activeTab === "php" && <PhpTab />}

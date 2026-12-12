@@ -34,6 +34,15 @@ Open `http://localhost:5173/dev` for the standalone developer view, which runs t
 (sample FHIR bundle or uploaded notes → PHP → SMART Health Card) without a live EHR connection or
 any SMART launch parameters.
 
+A loaded FHIR bundle may hold coaching notes (`DocumentReference` + `Binary`), Personal Health Plan
+resources (`Patient`, `Goal`, `Observation`, and `ServiceRequest`s with `pertainsToGoal`), or
+both. Plan resources are read with coach-notes' `bundleToPhpData`; notes are parsed and merged
+into the same plan (one Patient, goals matched by text, most recent score wins). Other resources,
+such as EHR lab orders, are ignored. If the notes name a different patient than the FHIR data
+(family name, first given name or birth date), the plan keeps the FHIR patient and the dashboard
+shows a warning banner. coach-notes' `clinical-notes/fhir/MyLotusData_JohnDoe.json`
+is a synthetic plan-resource bundle to try.
+
 ## Scripts
 
 ```bash

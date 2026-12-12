@@ -58,9 +58,15 @@ export function DevPage() {
       >
         <h2 style={{ margin: "0 0 0.5rem", fontSize: 15, fontWeight: 600 }}>Load FHIR Bundle (Test Data)</h2>
         <p style={{ margin: "0 0 1rem", fontSize: 13, color: "var(--color-text-muted)" }}>
-          Load a FHIR Bundle JSON to browse DocumentReferences and view decoded content.
+          Load a FHIR Bundle JSON with coaching notes (DocumentReferences), Personal Health Plan
+          resources (Patient, Goal, Observation), or both. Plan resources are read directly; notes
+          are parsed and merged into the same plan.
         </p>
-        <SampleBundleLoader onLoaded={() => navigate("/app?tab=notes")} />
+        <SampleBundleLoader
+          onLoaded={({ noteCount }) =>
+            navigate(noteCount > 0 ? "/app?tab=notes" : "/app?tab=summary")
+          }
+        />
       </section>
     </main>
   );

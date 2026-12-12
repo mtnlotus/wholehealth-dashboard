@@ -1,14 +1,26 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
+import { combinePlan, extractPlanBundle } from "../../lib/fhirPlanMerge";
 import { selectAttachment } from "../../services/documentReferenceHelpers";
 import { useAppStore } from "../../store/appStore";
 
+export interface BundleLoadResult {
+  /** DocumentReferences (clinical notes) found in the bundle. */
+  noteCount: number;
+  /** Whether the bundle held plan resources (Goal, Observation, ...) that now form the plan. */
+  hasPlan: boolean;
+}
+
 interface Props {
-  onLoaded?: () => void;
+  onLoaded?: (result: BundleLoadResult) => void;
 }
 
 export function SampleBundleLoader({ onLoaded }: Props) {
   const setStandaloneBundle = useAppStore((s) => s.setStandaloneBundle);
   const setLaunchMode = useAppStore((s) => s.setLaunchMode);
+  const setLoadedPlanBundle = useAppStore((s) => s.setLoadedPlanBundle);
+  const setPhpData = useAppStore((s) => s.setPhpData);
+  const setFhirBundle = useAppStore((s) => s.setFhirBundle);
+  const setPlanWarnings = useAppStore((s) => s.setPlanWarnings);
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -47,15 +59,27 @@ export function SampleBundleLoader({ onLoaded }: Props) {
       }
     }
 
+    // Plan resources (Patient, Goal, Observation, ...) become the plan right away, read with
+    // coach-notes' FHIR reader; notes parsed later from this bundle are merged into it.
+    const planBundle = extractPlanBundle(bundle);
+    const plan = combinePlan(null, planBundle);
+
     setLaunchMode("standalone");
     setStandaloneBundle(docRefs, binaryCache);
-    onLoaded?.();
+    setLoadedPlanBundle(planBundle);
+    if (plan) {
+      setPhpData(plan.phpData);
+      setFhirBundle(plan.fhirBundle);
+      setPlanWarnings(plan.warnings ?? []);
+    }
+    onLoaded?.({ noteCount: docRefs.length, hasPlan: plan !== null });
   }
 
   return (
     <div>
       <label htmlFor="bundle-upload">
-        <strong>Load FHIR Bundle</strong> (.json) — lists DocumentReferences with Binary content
+        <strong>Load FHIR Bundle</strong> (.json) — clinical notes (DocumentReference) and/or plan
+        resources (Patient, Goal, Observation)
       </label>
       <br />
       <input

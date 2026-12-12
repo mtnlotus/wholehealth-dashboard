@@ -1,0 +1,243 @@
+import type { fhirR4 } from "@smile-cdr/fhirts";
+import {
+  type FhirBundle,
+  type Goal,
+  type Patient,
+  type PhpData,
+  bundleToPhpData,
+} from "coach-notes";
+import type { ParsedNoteResult } from "./noteProcessingPipeline";
+
+const PERTAINS_TO_GOAL = "http://hl7.org/fhir/StructureDefinition/resource-pertainsToGoal";
+
+type Resource = fhirR4.Resource & Record<string, unknown>;
+
+/**
+ * Whether a resource belongs in a Personal Health Plan: the Patient, Goals, Observations
+ * (MAP, Well-Being Signs, readiness, GAS, ...) and ServiceRequests tied to a goal (action steps).
+ * Other resources in an EHR export, such as lab orders, are not part of the plan.
+ */
+export function isPlanResource(r: fhirR4.Resource | undefined): boolean {
+  switch (r?.resourceType) {
+    case "Patient":
+    case "Goal":
+    case "Observation":
+      return true;
+    case "ServiceRequest":
+      return ((r as fhirR4.ServiceRequest).extension ?? []).some((e) => e.url === PERTAINS_TO_GOAL);
+    default:
+      return false;
+  }
+}
+
+/** Whether a bundle carries plan content beyond a bare Patient. */
+export function hasPlanResources(bundle: fhirR4.Bundle | null | undefined): boolean {
+  return (bundle?.entry ?? []).some(
+    (e) => e.resource?.resourceType === "Goal" || e.resource?.resourceType === "Observation",
+  );
+}
+
+/** A bundle of only the plan resources in `bundle`, or null if it has no plan content. */
+export function extractPlanBundle(bundle: fhirR4.Bundle): fhirR4.Bundle | null {
+  if (!hasPlanResources(bundle)) return null;
+  return {
+    resourceType: "Bundle",
+    type: "collection",
+    entry: (bundle.entry ?? []).filter((e) => isPlanResource(e.resource)),
+  } as fhirR4.Bundle;
+}
+
+const normText = (s: string | undefined) => (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Keys an entry can be referenced by: its fullUrl and "Type/id". */
+function entryKeys(e: fhirR4.BundleEntry): string[] {
+  const keys: string[] = [];
+  if (e.fullUrl) keys.push(e.fullUrl);
+  if (e.resource?.id) keys.push(`${e.resource.resourceType}/${e.resource.id}`);
+  return keys;
+}
+
+/** Resolve a reference as written, or by its trailing "Type/id" when it is an absolute URL. */
+function resolve(map: Map<string, number>, ref: string): number | undefined {
+  const direct = map.get(ref);
+  if (direct !== undefined) return direct;
+  const parts = ref.split("/");
+  return parts.length > 2 ? map.get(parts.slice(-2).join("/")) : undefined;
+}
+
+/** Rewrite every `reference` in a resource that points into the merged bundle to `resource:N`. */
+function rewriteReferences(node: unknown, map: Map<string, number>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) rewriteReferences(item, map);
+  } else if (node && typeof node === "object") {
+    const obj = node as Record<string, unknown>;
+    for (const [key, value] of Object.entries(obj)) {
+      if (key === "reference" && typeof value === "string") {
+        const idx = resolve(map, value);
+        if (idx !== undefined) obj[key] = `resource:${idx}`;
+      } else {
+        rewriteReferences(value, map);
+      }
+    }
+  }
+}
+
+function codeKey(r: fhirR4.Observation): string {
+  return (r.code?.coding ?? [])
+    .map((c) => `${c.system}|${c.code}`)
+    .sort()
+    .join(",");
+}
+
+/**
+ * Merge plan bundles into one bundle, earlier bundles winning on duplicates:
+ * - one Patient is kept (the first), and references to the others point at it;
+ * - Goals with the same description text are merged into the first one;
+ * - an Observation with the same code, focus and effective time as one already kept is dropped.
+ * Entries are renumbered `resource:0..N-1` and references rewritten to match, since bundles
+ * from different sources (e.g. two coach-notes builds) reuse the same `resource:N` fullUrls.
+ */
+export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]): fhirR4.Bundle {
+  const kept: Resource[] = [];
+  const keptSource: number[] = [];
+  const refMaps = bundles.map(() => new Map<string, number>());
+  const keep = (r: fhirR4.Resource, src: number) => {
+    keptSource.push(src);
+    return kept.push(structuredClone(r) as Resource) - 1;
+  };
+
+  // Pass 1 — Patients and Goals, which other resources point at.
+  let patientIdx: number | undefined;
+  const goalIdxByText = new Map<string, number>();
+  const rest: { src: number; entry: fhirR4.BundleEntry }[] = [];
+  bundles.forEach((bundle, src) => {
+    for (const entry of bundle?.entry ?? []) {
+      const r = entry.resource;
+      if (!r || !isPlanResource(r)) continue;
+      let idx: number;
+      if (r.resourceType === "Patient") {
+        idx = patientIdx ??= keep(r, src);
+      } else if (r.resourceType === "Goal") {
+        const text = normText((r as fhirR4.Goal).description?.text);
+        const existing = text ? goalIdxByText.get(text) : undefined;
+        idx = existing ?? keep(r, src);
+        if (text && existing === undefined) goalIdxByText.set(text, idx);
+      } else {
+        rest.push({ src, entry });
+        continue;
+      }
+      for (const k of entryKeys(entry)) refMaps[src].set(k, idx);
+    }
+  });
+
+  // Pass 2 — everything else, dropping Observations already recorded by an earlier bundle.
+  const seenObservations = new Set<string>();
+  for (const { src, entry } of rest) {
+    const r = entry.resource as fhirR4.Resource;
+    if (r.resourceType === "Observation") {
+      const obs = r as fhirR4.Observation;
+      const focus = (obs.focus ?? [])
+        .map((f) => (f.reference ? (resolve(refMaps[src], f.reference) ?? f.reference) : ""))
+        .join(",");
+      const key =
+        obs.effectiveDateTime && codeKey(obs)
+          ? `${codeKey(obs)}@${obs.effectiveDateTime}>${focus}`
+          : undefined;
+      if (key && seenObservations.has(key)) continue;
+      if (key) seenObservations.add(key);
+    }
+    const idx = keep(r, src);
+    for (const k of entryKeys(entry)) refMaps[src].set(k, idx);
+  }
+
+  kept.forEach((r, i) => rewriteReferences(r, refMaps[keptSource[i]]));
+
+  return {
+    resourceType: "Bundle",
+    type: "collection",
+    entry: kept.map((resource, i) => ({ fullUrl: `resource:${i}`, resource })),
+  } as fhirR4.Bundle;
+}
+
+/** `b`'s defined fields laid over `a`. */
+function overlay<T extends object>(a: T, b: T): T {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b))
+    if (v !== undefined) (out as Record<string, unknown>)[k] = v;
+  return out;
+}
+
+const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
+
+/** A plan combined from notes and loaded FHIR resources, with anything the user should check. */
+export interface CombinedPlan extends ParsedNoteResult {
+  warnings?: string[];
+}
+
+function describePatient(p: Patient): string {
+  const name = [...p.given, p.family].filter(Boolean).join(" ") || "an unnamed patient";
+  return p.birth_date ? `${name} (born ${p.birth_date})` : name;
+}
+
+/**
+ * Whether two patients look like different people: family name, first given name or birth date
+ * differ. A field missing on either side (notes are often de-identified) is not a mismatch.
+ */
+export function patientsDiffer(a: Patient | undefined, b: Patient | undefined): boolean {
+  if (!a || !b) return false;
+  const differs = (x: string | undefined, y: string | undefined) =>
+    !!normText(x) && !!normText(y) && normText(x) !== normText(y);
+  return (
+    differs(a.family, b.family) ||
+    differs(a.given[0], b.given[0]) ||
+    differs(a.birth_date, b.birth_date)
+  );
+}
+
+/**
+ * Combine a plan parsed from coaching notes with plan resources loaded from a FHIR bundle.
+ *
+ * The two FHIR bundles are merged (loaded resources first) and read back with coach-notes'
+ * `bundleToPhpData`, so scores and dates from both sources resolve the same way, most recent
+ * first. Fields the merged bundle does not carry (values, strengths, vision, discharge plan,
+ * ruler notes, and a goal's end date when it has no Goal.target.dueDate) are filled in from the
+ * notes.
+ *
+ * The plan keeps the loaded Patient. If the notes name a different patient, the plan still
+ * combines both and `warnings` says so, since the result may mix two people's records.
+ *
+ * With no loaded plan resources the notes result is returned unchanged.
+ */
+export function combinePlan(
+  notes: ParsedNoteResult | null,
+  loaded: fhirR4.Bundle | null,
+): CombinedPlan | null {
+  if (!loaded || !hasPlanResources(loaded)) return notes;
+
+  const fhirBundle = mergePlanBundles([loaded, notes?.fhirBundle]);
+  const fromFhir = bundleToPhpData(fhirBundle as unknown as FhirBundle);
+  if (!notes) return { phpData: fromFhir, fhirBundle };
+
+  const notesPhp = notes.phpData;
+  const goals: Goal[] = fromFhir.goals.map((g) => {
+    const fromNotes = notesPhp.goals.find((n) => normText(n.text) === normText(g.text));
+    return fromNotes ? overlay(fromNotes, g) : g;
+  });
+  const phpData: PhpData = {
+    ...overlay(notesPhp, fromFhir),
+    goals,
+    values: union(notesPhp.values, fromFhir.values),
+    strengths: union(notesPhp.strengths, fromFhir.strengths),
+    is_final_session: notesPhp.is_final_session || fromFhir.is_final_session,
+  };
+
+  const warnings: string[] = [];
+  if (notesPhp.patient && fromFhir.patient && patientsDiffer(notesPhp.patient, fromFhir.patient)) {
+    warnings.push(
+      `Patient mismatch: the coaching notes are for ${describePatient(notesPhp.patient)}, but the ` +
+        `loaded FHIR data is for ${describePatient(fromFhir.patient)}. This plan combines both ` +
+        "under the FHIR patient; confirm they are the same person before sharing it.",
+    );
+  }
+  return { phpData, fhirBundle, warnings };
+}

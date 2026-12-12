@@ -43,8 +43,10 @@ opened" determines everything else about what data is available:
 - **`/app`** — the real dashboard, tab-driven via `?tab=`. Requires a `smartClient`.
   Every feature must handle "no notes yet," "notes fetched but not parsed," and "parsed" states.
 - **`/dev`** — a standalone mode with no EHR at all. `appStore.launchMode` is set to
-  `"standalone"`, and data comes from either a bundled sample FHIR bundle
-  (`SampleBundleLoader`) or manually uploaded files (`FileUploadFallback`). This exists so the
+  `"standalone"`, and data comes from either a loaded FHIR bundle (`SampleBundleLoader`) or
+  manually uploaded files (`FileUploadFallback`). A bundle's plan resources are kept in
+  `appStore.loadedPlanBundle` and read into the plan directly; notes parsed afterwards are merged
+  with them (`src/lib/fhirPlanMerge.ts`). This exists so the
   note-parsing → PHP → SHC pipeline can be exercised and demoed without any EHR sandbox access,
   and it's what CI/local verification should use by default.
 
