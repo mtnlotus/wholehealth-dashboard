@@ -1,6 +1,13 @@
 import { usePatient } from "../hooks/usePatient";
 
-export type TabId = "summary" | "php" | "records" | "inventory" | "wbs" | "notes";
+export type TabId =
+  | "summary"
+  | "php"
+  | "records"
+  | "assessments"
+  | "inventory"
+  | "wbs"
+  | "notes";
 
 interface Tab {
   id: TabId;
@@ -12,6 +19,7 @@ const TABS: Tab[] = [
   { id: "summary", label: "Summary" },
   { id: "php", label: "Personal Health Plan" },
   { id: "wbs", label: "Well-Being Signs" },
+  { id: "assessments", label: "Assessments" },
   { id: "records", label: "Health Records" },
   { id: "inventory", label: "Health Inventory" },
 ];

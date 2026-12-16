@@ -88,7 +88,7 @@ The app has no single "home page" — where it lands depends on how it was opene
 | `/launch` | Practitioner SMART launch from an EHR (Authorization Code or Backend Services flow, chosen per-server — see `src/config/fhirServers.ts`) |
 | `/patient` | Standalone patient-initiated launch — prompts for a FHIR server URL, then runs the Authorization Code flow |
 | `/callback` | OAuth redirect target; completes the token exchange and routes to `/app` |
-| `/app` | The main tab-based dashboard (`?tab=` — `summary`, `php`, `records`, `inventory`, `wbs`, `notes`) |
+| `/app` | The main tab-based dashboard (`?tab=` — `summary`, `php`, `wbs`, `assessments`, `records`, `inventory`, `notes`) |
 | `/dev` | Standalone developer/demo view — sample bundle or manual file upload, no EHR required |
 
 ## Testing

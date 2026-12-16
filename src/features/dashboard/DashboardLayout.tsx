@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { PatientHeader, type TabId } from "../../components/PatientHeader";
 import { PlanWarnings } from "../../components/PlanWarnings";
+import { AssessmentsTab } from "./AssessmentsTab";
 import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { HealthInventoryTab } from "./HealthInventoryTab";
 import { HealthRecordsTab } from "./HealthRecordsTab";
@@ -8,7 +9,15 @@ import { PhpTab } from "./PhpTab";
 import { SummaryTab } from "./SummaryTab";
 import { WbsTab } from "./WbsTab";
 
-const VALID_TABS: TabId[] = ["summary", "php", "records", "inventory", "wbs", "notes"];
+const VALID_TABS: TabId[] = [
+  "summary",
+  "php",
+  "records",
+  "assessments",
+  "inventory",
+  "wbs",
+  "notes",
+];
 
 function isValidTab(s: string | null): s is TabId {
   return VALID_TABS.includes(s as TabId);
@@ -30,6 +39,7 @@ export function DashboardLayout() {
       <main role="tabpanel" aria-label={activeTab}>
         {activeTab === "summary" && <SummaryTab onTabChange={handleTabChange} />}
         {activeTab === "php" && <PhpTab />}
+        {activeTab === "assessments" && <AssessmentsTab />}
         {activeTab === "records" && <HealthRecordsTab />}
         {activeTab === "inventory" && <HealthInventoryTab />}
         {activeTab === "wbs" && <WbsTab />}

@@ -54,8 +54,8 @@ src/
 ├── pages/                        # Route-level pages: LaunchPage, PatientLaunchPage,
 │                                  # CallbackPage, DevPage, StandalonePage
 ├── features/
-│   ├── dashboard/                  # DashboardLayout (tab shell) + 6 tabs (Summary, PHP,
-│   │                                 # Records, Inventory, WBS, Notes)
+│   ├── dashboard/                  # DashboardLayout (tab shell) + 7 tabs (Notes, Summary,
+│   │                                 # PHP, WBS, Assessments, Records, Inventory)
 │   ├── notes/                       # DocumentReference upload / sample bundle loading
 │   ├── php/                          # PHP summary + goal list + WBS display
 │   └── sharing/                       # SHC selection modal + SMART Health Card panel

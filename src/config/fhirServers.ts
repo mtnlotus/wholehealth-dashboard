@@ -1,11 +1,11 @@
 export const DEFAULT_PATIENT_SMART_SCOPE =
-  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
+  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
 
 // export const DEFAULT_PRACTITIONER_SMART_SCOPE =
 //   "launch openid fhirUser user/Patient.read user/DocumentReference.read user/DocumentReference.write user/Binary.read user/Goal.read user/Condition.read user/MedicationRequest.read user/Encounter.read";
 
 export const DEFAULT_PRACTITIONER_SMART_SCOPE =
-  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/DocumentReference.write patient/Binary.read patient/Goal.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
+  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/DocumentReference.write patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
 
 export type AppType = "patient" | "practitioner";
 
@@ -72,7 +72,7 @@ export interface FhirServerConfig {
 }
 
 const VA_SCOPE =
-  "patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Condition.read patient/MedicationRequest.read patient/Medication.read patient/Encounter.read patient/Practitioner.read";
+  "patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Medication.read patient/Encounter.read patient/Practitioner.read";
 
 export const FHIR_SERVERS: FhirServerConfig[] = [
   {
@@ -97,7 +97,7 @@ export const FHIR_SERVERS: FhirServerConfig[] = [
     iss: "https://fhir-myrecord.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d",
     credentialKey: "oracle-patient",
     scope:
-      "launch/patient openid profile fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Condition.read patient/MedicationRequest.read",
+      "launch/patient openid profile fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read",
     appType: "patient",
     label: "Oracle Sandbox",
   },

@@ -1,0 +1,212 @@
+import type { fhirR4 } from "@smile-cdr/fhirts";
+import { describe, expect, it } from "vitest";
+import {
+  assessmentDate,
+  assessmentDescription,
+  assessmentPerformer,
+  assessmentValue,
+  groupAssessments,
+  isShownElsewhere,
+  isSurvey,
+} from "../../src/lib/assessments";
+
+const CAT = "http://terminology.hl7.org/CodeSystem/observation-category";
+
+function obs(
+  id: string,
+  date: string,
+  categories: fhirR4.Coding[][],
+  extra: Partial<fhirR4.Observation> = {},
+): fhirR4.Observation {
+  return {
+    resourceType: "Observation",
+    id,
+    status: "final",
+    code: { text: `Assessment ${id}` },
+    category: categories.map((coding) => ({ coding })),
+    effectiveDateTime: date,
+    ...extra,
+  } as fhirR4.Observation;
+}
+
+const survey = { system: CAT, code: "survey", display: "Survey" };
+
+describe("groupAssessments", () => {
+  const observations = [
+    obs("a", "2025-01-01", [[survey]]),
+    obs("b", "2025-03-01", [[survey], [{ code: "functional-status" }]]),
+    obs("c", "2025-02-01", [[survey], [{ code: "functional-status" }]]),
+    obs("d", "2025-04-01", [[survey, { code: "cognitive-status", display: "Cognitive Status" }]]),
+    obs("e", "2025-05-01", [[survey]]),
+    obs("lab", "2025-06-01", [[{ system: CAT, code: "laboratory" }]]),
+  ];
+  const groups = groupAssessments(observations);
+
+  it("drops Observations that are not surveys", () => {
+    expect(groups.flatMap((g) => g.observations.map((o) => o.id))).not.toContain("lab");
+  });
+
+  it("groups by the second category, survey-only last", () => {
+    expect(groups.map((g) => [g.key, g.label])).toEqual([
+      ["cognitive-status", "Cognitive Status"],
+      ["functional-status", "Functional Status"],
+      ["survey", "Survey"],
+    ]);
+  });
+
+  it("orders each group most recent first", () => {
+    expect(groups[1].observations.map((o) => o.id)).toEqual(["b", "c"]);
+    expect(groups[2].observations.map((o) => o.id)).toEqual(["e", "a"]);
+  });
+
+  it("recognizes the survey category with or without its system", () => {
+    expect(isSurvey(obs("x", "2025-01-01", [[{ code: "survey" }]]))).toBe(true);
+    expect(isSurvey(obs("y", "2025-01-01", [[{ system: "urn:other", code: "survey" }]]))).toBe(
+      false,
+    );
+  });
+});
+
+describe("isShownElsewhere", () => {
+  const coded = (system: string, code: string) =>
+    obs(code, "2025-01-01", [[survey]], { code: { coding: [{ system, code }] } });
+  const READINESS = "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary";
+  const WBS = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
+  const LOINC = "http://loinc.org";
+
+  it("matches readiness, Well-Being Signs and GAS codes", () => {
+    for (const code of ["readiness-assessment", "importance", "confidence"]) {
+      expect(isShownElsewhere(coded(READINESS, code))).toBe(true);
+    }
+    expect(isShownElsewhere(coded(WBS, "well-being-signs"))).toBe(true);
+    expect(isShownElsewhere(coded(WBS, "satisfied"))).toBe(true);
+    for (const code of ["107333-7", "107334-5", "112296-9"]) {
+      expect(isShownElsewhere(coded(LOINC, code))).toBe(true);
+    }
+  });
+
+  it("keeps other assessments, including GAS codes in another system", () => {
+    expect(isShownElsewhere(coded(LOINC, "44249-1"))).toBe(false); // PHQ-9
+    expect(isShownElsewhere(coded("urn:other", "107334-5"))).toBe(false);
+    expect(isShownElsewhere(obs("t", "2025-01-01", [[survey]]))).toBe(false); // text-only code
+  });
+
+  it("is applied when grouping", () => {
+    const groups = groupAssessments([
+      coded(LOINC, "107334-5"),
+      coded(READINESS, "importance"),
+      coded(LOINC, "44249-1"),
+    ]);
+    expect(groups.flatMap((g) => g.observations.map((o) => o.id))).toEqual(["44249-1"]);
+  });
+});
+
+describe("panels and the Why Statement", () => {
+  const REFLECTION = "http://mtnlotus.com/fhir/mlw/CodeSystem/reflection";
+  const whyPanel = (memberRef: string) =>
+    obs("why", "2025-06-14", [[survey]], {
+      code: { coding: [{ system: REFLECTION, code: "visionForHealth", display: "Why Statement" }] },
+      hasMember: [{ reference: memberRef }],
+    });
+  const whyText = obs("text", "2025-06-14", [[survey]], {
+    code: { text: "What is your *Why*?" },
+    valueString: "To thrive in health and well-being.",
+  });
+  const otherPanel = obs("panel", "2025-06-01", [[survey]], {
+    code: { text: "Check-in" },
+    hasMember: [{ reference: "Observation/q1" }],
+  });
+  const q1 = obs("q1", "2025-06-01", [[survey]], { valueString: "Better sleep" });
+  const ids = (groups: ReturnType<typeof groupAssessments>) =>
+    groups.flatMap((g) => g.observations.map((o) => o.id));
+
+  it("omits the Why Statement panel and its member, by Observation/{id} reference", () => {
+    expect(isShownElsewhere(whyPanel("Observation/text"))).toBe(true);
+    expect(ids(groupAssessments([whyPanel("Observation/text"), whyText, q1]))).toEqual(["q1"]);
+  });
+
+  it("matches the member by absolute URL or by bundle fullUrl", () => {
+    const absolute = whyPanel("https://ehr.test/fhir/Observation/text");
+    expect(ids(groupAssessments([absolute, whyText, q1]))).toEqual(["q1"]);
+
+    const byFullUrl = whyPanel("resource:7");
+    const keys = (o: fhirR4.Observation) => (o === whyText ? ["resource:7"] : []);
+    expect(ids(groupAssessments([byFullUrl, whyText, q1], keys))).toEqual(["q1"]);
+    expect(ids(groupAssessments([byFullUrl, whyText, q1]))).toContain("text"); // no fullUrl given
+  });
+
+  it("omits other panels without a value but keeps their members", () => {
+    expect(ids(groupAssessments([otherPanel, q1]))).toEqual(["q1"]);
+  });
+
+  it("keeps panels that carry their own value, e.g. a total score", () => {
+    const total = { ...otherPanel, id: "phq9", valueInteger: 12 } as fhirR4.Observation;
+    const scored = {
+      ...otherPanel,
+      id: "scored",
+      component: [{ code: { text: "Total" }, valueInteger: 7 }],
+    } as fhirR4.Observation;
+    expect(ids(groupAssessments([total, scored, q1])).sort()).toEqual(["phq9", "q1", "scored"]);
+    expect(assessmentValue(total)).toBe("12");
+    expect(assessmentValue(scored)).toBe("Total: 7");
+  });
+});
+
+describe("assessment columns", () => {
+  it("describes from code text, else the first coding's display", () => {
+    expect(assessmentDescription(obs("a", "2025-01-01", [[survey]]))).toBe("Assessment a");
+    const coded = obs("b", "2025-01-01", [[survey]], {
+      code: { coding: [{ code: "112296-9", display: "Goal attainment scale GAS baseline" }] },
+    });
+    expect(assessmentDescription(coded)).toBe("Goal attainment scale GAS baseline");
+  });
+
+  it("formats value[x] types", () => {
+    const v = (extra: Partial<fhirR4.Observation>) =>
+      assessmentValue(obs("v", "2025-01-01", [[survey]], extra));
+    expect(v({ valueQuantity: { value: 10 } })).toBe("10");
+    expect(v({ valueQuantity: { value: 7, unit: "points" } })).toBe("7 points");
+    expect(v({ valueCodeableConcept: { coding: [{ display: "Less than expected" }] } })).toBe(
+      "Less than expected",
+    );
+    expect(v({ valueString: "Difficulty sleeping." })).toBe("Difficulty sleeping.");
+    expect(v({ valueBoolean: false })).toBe("No");
+    expect(v({ valueInteger: 3 })).toBe("3");
+  });
+
+  it("lists component values, then panels, then a dash", () => {
+    const withComponents = obs("c", "2025-01-01", [[survey]], {
+      component: [
+        { code: { coding: [{ display: "Now Rating" }] }, valueInteger: 2 },
+        { code: { coding: [{ display: "Now Reasons" }] }, valueString: "Knee injury. " },
+        { code: { coding: [{ display: "No value" }] } },
+      ],
+    } as Partial<fhirR4.Observation>);
+    expect(assessmentValue(withComponents)).toBe("Now Rating: 2; Now Reasons: Knee injury.");
+
+    const panel = obs("p", "2025-01-01", [[survey]], {
+      hasMember: [{ reference: "Observation/1" }, { reference: "Observation/2" }],
+    });
+    expect(assessmentValue(panel)).toBe("Panel · 2 items");
+    expect(assessmentValue(obs("n", "2025-01-01", [[survey]]))).toBe("—");
+  });
+
+  it("dates from effectiveDateTime, else the period start", () => {
+    expect(assessmentDate(obs("d", "2025-01-02T10:00:00Z", [[survey]]))).toBe(
+      "2025-01-02T10:00:00Z",
+    );
+    const period = obs("p", "", [[survey]], {
+      effectiveDateTime: undefined,
+      effectivePeriod: { start: "2025-02-03" },
+    });
+    expect(assessmentDate(period)).toBe("2025-02-03");
+  });
+
+  it("names performers by display, falling back to the reference", () => {
+    const o = obs("p", "2025-01-01", [[survey]], {
+      performer: [{ display: "Jordan Sample" }, { reference: "Practitioner/7" }],
+    });
+    expect(assessmentPerformer(o)).toBe("Jordan Sample, Practitioner/7");
+    expect(assessmentPerformer(obs("n", "2025-01-01", [[survey]]))).toBe("—");
+  });
+});
