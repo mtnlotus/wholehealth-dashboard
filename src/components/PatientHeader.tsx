@@ -11,8 +11,8 @@ const TABS: Tab[] = [
   { id: "notes", label: "Clinical Notes" },
   { id: "summary", label: "Summary" },
   { id: "php", label: "Personal Health Plan" },
-  { id: "records", label: "Health Records" },
   { id: "wbs", label: "Well-Being Signs" },
+  { id: "records", label: "Health Records" },
   { id: "inventory", label: "Health Inventory" },
 ];
 
