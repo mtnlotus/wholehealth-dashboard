@@ -35,24 +35,34 @@ function GasScale({ score }: { score: number }) {
   );
 }
 
-function GasScore({ rater, score }: { rater: string; score: number }) {
+/** "2025-06-26" → "Jun 26, 2025" */
+function formatDate(date: string): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function GasScore({ rater, score, date }: { rater: string; score: number; date?: string }) {
   const display = GAS_LEVELS[score]?.display;
   const text = display ? `${display} (${signed(score)})` : signed(score);
+  const on = date ? `on ${formatDate(date)}` : undefined;
   return (
     <span
       style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
-      aria-label={`${rater} rating: ${text}`}
+      aria-label={`${rater} rating: ${text}${on ? ` ${on}` : ""}`}
     >
       <span style={{ flexShrink: 0 }}>{rater}</span>
       <GasScale score={score} />
       <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{text}</span>
+      {on && <span style={{ whiteSpace: "nowrap" }}>{on}</span>}
     </span>
   );
 }
 
 /**
  * The goal's most recent Goal Attainment Scaling (GAS) ratings: the coach's and, when FHIR data
- * supplies one, the Veteran's. Renders nothing when the goal has not been rated.
+ * supplies one, the Veteran's, each with the date it was recorded when known. Renders nothing
+ * when the goal has not been rated.
  */
 export function GasRating({ goal }: { goal: Goal }) {
   const { gas_score: coach, gas_patient_score: veteran } = goal;
@@ -73,8 +83,10 @@ export function GasRating({ goal }: { goal: Goal }) {
       }}
     >
       <span style={{ fontWeight: 600, flexShrink: 0 }}>Goal attainment</span>
-      {coach !== undefined && <GasScore rater="Coach" score={coach} />}
-      {veteran !== undefined && <GasScore rater="Veteran" score={veteran} />}
+      {coach !== undefined && <GasScore rater="Coach" score={coach} date={goal.gas_date} />}
+      {veteran !== undefined && (
+        <GasScore rater="Veteran" score={veteran} date={goal.gas_patient_date} />
+      )}
     </div>
   );
 }

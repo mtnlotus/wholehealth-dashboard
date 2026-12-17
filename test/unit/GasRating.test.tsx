@@ -28,6 +28,24 @@ describe("GasRating", () => {
     expect(screen.getByLabelText("Veteran rating: Much less than expected (-2)")).toBeTruthy();
   });
 
+  it("says when each rating was recorded", () => {
+    render(
+      <GasRating
+        goal={{
+          ...baseGoal,
+          gas_score: 1,
+          gas_date: "2026-04-14",
+          gas_patient_score: -1,
+          gas_patient_date: "2025-06-26",
+        }}
+      />,
+    );
+    expect(
+      screen.getByLabelText("Coach rating: Better than expected (+1) on Apr 14, 2026"),
+    ).toBeTruthy();
+    expect(screen.getByText("on Jun 26, 2025")).toBeTruthy();
+  });
+
   it("shows a Veteran-only rating", () => {
     render(<GasRating goal={{ ...baseGoal, gas_patient_score: 2 }} />);
     expect(screen.getByLabelText("Veteran rating: Much better than expected (+2)")).toBeTruthy();
