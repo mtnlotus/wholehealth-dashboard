@@ -1,10 +1,10 @@
-import { useMemo } from "react";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import type { Goal } from "coach-notes";
-import type { TabId } from "../../components/PatientHeader";
+import { useMemo } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
 import { GaugeArc } from "../../components/GaugeArc";
+import type { TabId } from "../../components/PatientHeader";
 import { ReadinessBar } from "../../components/ScoreBar";
 import { useAppStore } from "../../store/appStore";
 
@@ -16,7 +16,7 @@ const WHAT_MATTERS_CODE = "247751003";
 function formatGoalDate(d: string | undefined): string {
   if (!d) return "";
   try {
-    return new Date(d + "T00:00:00").toLocaleDateString("en-US", {
+    return new Date(`${d}T00:00:00`).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -28,10 +28,10 @@ function formatGoalDate(d: string | undefined): string {
 
 // ─── Status badge ────────────────────────────────────────────────────────────
 const STATUS_COLORS: Record<string, { border: string; color: string }> = {
-  active:    { border: "var(--color-active-badge)", color: "var(--color-active-badge)" },
-  "on-hold": { border: "#d4820a",                   color: "#d4820a" },
-  completed: { border: "var(--color-accent-blue)",  color: "var(--color-accent-blue)" },
-  cancelled: { border: "var(--color-text-muted)",   color: "var(--color-text-muted)" },
+  active: { border: "var(--color-active-badge)", color: "var(--color-active-badge)" },
+  "on-hold": { border: "#d4820a", color: "#d4820a" },
+  completed: { border: "var(--color-accent-blue)", color: "var(--color-accent-blue)" },
+  cancelled: { border: "var(--color-text-muted)", color: "var(--color-text-muted)" },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -60,14 +60,25 @@ function GoalRow({ goal }: { goal: Goal }) {
   const hasReadiness = goal.importance !== undefined || goal.confidence !== undefined;
 
   const startLabel = goal.start_date ? `Started ${formatGoalDate(goal.start_date)}` : null;
-  const endLabel   = goal.end_date   ? `Target ${formatGoalDate(goal.end_date)}`   : null;
-  const dateStr    = [startLabel, endLabel].filter(Boolean).join("  ·  ");
+  const endLabel = goal.end_date ? `Target ${formatGoalDate(goal.end_date)}` : null;
+  const dateStr = [startLabel, endLabel].filter(Boolean).join("  ·  ");
 
   return (
     <div>
       {/* Goal text */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.4rem" }}>
-        <span style={{ color: "var(--color-active-badge)", fontSize: 17, lineHeight: 1.1, flexShrink: 0 }}>◉</span>
+      <div
+        style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.4rem" }}
+      >
+        <span
+          style={{
+            color: "var(--color-active-badge)",
+            fontSize: 17,
+            lineHeight: 1.1,
+            flexShrink: 0,
+          }}
+        >
+          ◉
+        </span>
         <span style={{ fontWeight: 500, fontSize: 14, lineHeight: 1.5 }}>{goal.text}</span>
       </div>
 
@@ -203,12 +214,21 @@ export function SummaryTab({ onTabChange }: Props) {
             <div style={sectionLabel}>Mission, Aspiration, Purpose (MAP)</div>
             {phpData.map ? (
               <>
-                <p style={{ fontSize: 12, color: "var(--color-text-muted)", margin: "0 0 0.5rem", fontStyle: "italic" }}>
+                <p
+                  style={{
+                    fontSize: 12,
+                    color: "var(--color-text-muted)",
+                    margin: "0 0 0.5rem",
+                    fontStyle: "italic",
+                  }}
+                >
                   What matters most to you in your life right now?
                 </p>
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{phpData.map}</p>
                 {mapDate && (
-                  <p style={{ margin: "0.5rem 0 0", fontSize: 11, color: "var(--color-text-muted)" }}>
+                  <p
+                    style={{ margin: "0.5rem 0 0", fontSize: 11, color: "var(--color-text-muted)" }}
+                  >
                     Recorded {formatGoalDate(mapDate)}
                   </p>
                 )}
@@ -220,12 +240,27 @@ export function SummaryTab({ onTabChange }: Props) {
 
           {/* WBS */}
           <div style={card}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "0.75rem",
+              }}
+            >
               <div style={sectionLabel}>Well-Being Signs</div>
               <button
                 type="button"
                 onClick={() => onTabChange("wbs")}
-                style={{ fontSize: 12, color: "var(--color-accent-blue)", background: "none", border: "none", padding: 0, cursor: "pointer", fontWeight: 500 }}
+                style={{
+                  fontSize: 12,
+                  color: "var(--color-accent-blue)",
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  fontWeight: 500,
+                }}
               >
                 History →
               </button>
@@ -244,7 +279,9 @@ export function SummaryTab({ onTabChange }: Props) {
                   )}
                 </div>
                 {wbs.session_date && (
-                  <p style={{ margin: "0.5rem 0 0", fontSize: 11, color: "var(--color-text-muted)" }}>
+                  <p
+                    style={{ margin: "0.5rem 0 0", fontSize: 11, color: "var(--color-text-muted)" }}
+                  >
                     Recorded {formatGoalDate(wbs.session_date)}
                   </p>
                 )}
@@ -259,9 +296,9 @@ export function SummaryTab({ onTabChange }: Props) {
             <div style={card}>
               <div style={sectionLabel}>Strengths & Values</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                {phpData.strengths.map((s, i) => (
+                {phpData.strengths.map((s) => (
                   <span
-                    key={i}
+                    key={s}
                     style={{
                       padding: "3px 10px",
                       borderRadius: 99,
@@ -283,14 +320,20 @@ export function SummaryTab({ onTabChange }: Props) {
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {/* Long-term goals */}
           <div style={card}>
-            <div style={sectionLabel}>
-              Long-Term Whole Health Goals
-            </div>
+            <div style={sectionLabel}>Long-Term Whole Health Goals</div>
             {longTermGoals.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
                 {longTermGoals.map((goal, i) => (
-                  <div key={i}>
-                    {i > 0 && <hr style={{ border: "none", borderTop: "1px solid var(--color-border-light)", margin: "0.875rem 0 0" }} />}
+                  <div key={`${goal.goal_type}:${goal.text}`}>
+                    {i > 0 && (
+                      <hr
+                        style={{
+                          border: "none",
+                          borderTop: "1px solid var(--color-border-light)",
+                          margin: "0.875rem 0 0",
+                        }}
+                      />
+                    )}
                     <GoalRow goal={goal} />
                   </div>
                 ))}
@@ -306,8 +349,16 @@ export function SummaryTab({ onTabChange }: Props) {
             {shortTermGoals.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
                 {shortTermGoals.map((goal, i) => (
-                  <div key={i}>
-                    {i > 0 && <hr style={{ border: "none", borderTop: "1px solid var(--color-border-light)", margin: "0.875rem 0 0" }} />}
+                  <div key={`${goal.goal_type}:${goal.text}`}>
+                    {i > 0 && (
+                      <hr
+                        style={{
+                          border: "none",
+                          borderTop: "1px solid var(--color-border-light)",
+                          margin: "0.875rem 0 0",
+                        }}
+                      />
+                    )}
                     <GoalRow goal={goal} />
                   </div>
                 ))}
