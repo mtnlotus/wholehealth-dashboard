@@ -2,15 +2,19 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import { Fragment, useMemo, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { MAX_ASSESSMENTS, useAssessments } from "../../hooks/useAssessments";
+import { useGoals } from "../../hooks/useGoals";
 import { useSmartClient } from "../../hooks/useSmartClient";
 import { useSmartScopes } from "../../hooks/useSmartScopes";
 import {
   type AssessmentGroup,
+  type ResourceLookup,
   assessmentDate,
   assessmentDescription,
+  assessmentFocus,
   assessmentPerformer,
   assessmentValue,
   groupAssessments,
+  indexResources,
 } from "../../lib/assessments";
 import { useAppStore } from "../../store/appStore";
 
@@ -49,7 +53,14 @@ const tdStyle: React.CSSProperties = {
 
 const COLUMNS = 5;
 
-function GroupCard({ group }: { group: AssessmentGroup }) {
+/** Focus descriptions longer than this are cut, with the full text in a tooltip. */
+const FOCUS_MAX_CHARS = 100;
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}...` : text;
+}
+
+function GroupCard({ group, lookup }: { group: AssessmentGroup; lookup: ResourceLookup }) {
   const [fhirVisible, setFhirVisible] = useState<Set<string>>(new Set());
   const toggleFhir = (key: string) =>
     setFhirVisible((prev) => {
@@ -100,22 +111,23 @@ function GroupCard({ group }: { group: AssessmentGroup }) {
           {group.observations.map((obs, i) => {
             const key = obs.id ?? `${group.key}-${i}`;
             const visible = fhirVisible.has(key);
+            const focus = assessmentFocus(obs, lookup);
+            // With a Focus line beneath, the row's bottom border moves below that line
+            const cell = focus.length > 0 ? { ...tdStyle, borderBottom: "none" } : tdStyle;
             return (
               <Fragment key={key}>
                 <tr>
-                  <td style={{ ...tdStyle, fontWeight: 500, maxWidth: 320 }}>
+                  <td style={{ ...cell, fontWeight: 500, maxWidth: 320 }}>
                     {assessmentDescription(obs)}
                   </td>
-                  <td style={{ ...tdStyle, maxWidth: 420 }}>{assessmentValue(obs)}</td>
-                  <td
-                    style={{ ...tdStyle, color: "var(--color-text-muted)", whiteSpace: "nowrap" }}
-                  >
+                  <td style={{ ...cell, maxWidth: 420 }}>{assessmentValue(obs)}</td>
+                  <td style={{ ...cell, color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>
                     {formatDate(assessmentDate(obs))}
                   </td>
-                  <td style={{ ...tdStyle, color: "var(--color-text-muted)" }}>
+                  <td style={{ ...cell, color: "var(--color-text-muted)" }}>
                     {assessmentPerformer(obs)}
                   </td>
-                  <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
+                  <td style={{ ...cell, whiteSpace: "nowrap" }}>
                     <button
                       type="button"
                       onClick={() => toggleFhir(key)}
@@ -134,6 +146,28 @@ function GroupCard({ group }: { group: AssessmentGroup }) {
                     </button>
                   </td>
                 </tr>
+                {focus.length > 0 && (
+                  <tr>
+                    <td
+                      colSpan={COLUMNS}
+                      style={{
+                        ...tdStyle,
+                        paddingTop: 0,
+                        fontSize: 12,
+                        color: "var(--color-text-muted)",
+                      }}
+                    >
+                      {focus.map((f) => (
+                        <div key={`${f.type}:${f.description}`}>
+                          <span style={{ fontWeight: 600 }}>Focus on {f.type}:</span>{" "}
+                          <span style={{ color: "var(--color-text)" }} title={f.description}>
+                            {truncate(f.description, FOCUS_MAX_CHARS)}
+                          </span>
+                        </div>
+                      ))}
+                    </td>
+                  </tr>
+                )}
                 {visible && (
                   <tr>
                     <td
@@ -186,6 +220,21 @@ export function AssessmentsTab() {
     error,
   } = useAssessments(isSmartMode && supported ? patientId : undefined);
 
+  // Focus references resolve against the loaded bundle (/dev), or the patient's Goals and the
+  // fetched survey Observations (EHR)
+  const goalsSupported = hasResourceScope("Goal");
+  const { data: ehrGoals = [] } = useGoals(
+    isSmartMode && goalsSupported ? patientId : undefined,
+    false,
+  );
+  const lookup = useMemo(
+    () =>
+      isSmartMode
+        ? indexResources([...ehrGoals, ...ehrObservations].map((resource) => ({ resource })))
+        : indexResources(fhirBundle?.entry ?? []),
+    [isSmartMode, ehrGoals, ehrObservations, fhirBundle],
+  );
+
   const groups = useMemo(() => {
     const observations = isSmartMode
       ? ehrObservations
@@ -236,7 +285,7 @@ export function AssessmentsTab() {
           </p>
         )}
         {groups.map((g) => (
-          <GroupCard key={g.key} group={g} />
+          <GroupCard key={g.key} group={g} lookup={lookup} />
         ))}
       </>
     );

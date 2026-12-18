@@ -201,3 +201,73 @@ export function assessmentPerformer(obs: fhirR4.Observation): string {
     .filter((n): n is string => !!n);
   return names.length > 0 ? names.join(", ") : "—";
 }
+
+/** Finds a resource by reference: as written, else by its trailing "Type/id". */
+export type ResourceLookup = (reference: string) => fhirR4.Resource | undefined;
+
+/** A lookup over bundle entries, keyed by fullUrl and "Type/id". */
+export function indexResources(
+  entries: { fullUrl?: string; resource?: fhirR4.Resource }[],
+): ResourceLookup {
+  const byKey = new Map<string, fhirR4.Resource>();
+  for (const { fullUrl, resource } of entries) {
+    if (!resource) continue;
+    if (fullUrl) byKey.set(fullUrl, resource);
+    if (resource.id) byKey.set(`${resource.resourceType}/${resource.id}`, resource);
+  }
+  return (reference) => {
+    const direct = byKey.get(reference);
+    if (direct) return direct;
+    const typeId = reference.match(/([A-Za-z]+\/[^/]+)$/)?.[1];
+    return typeId ? byKey.get(typeId) : undefined;
+  };
+}
+
+/** A short description of a resource: a goal's text, an Observation's code, a name, ... */
+function describeResource(r: fhirR4.Resource): string | undefined {
+  const any = r as fhirR4.Resource & {
+    code?: fhirR4.CodeableConcept;
+    name?: fhirR4.HumanName[] | string;
+    title?: string;
+  };
+  switch (r.resourceType) {
+    case "Goal":
+      return (r as fhirR4.Goal).description?.text ?? conceptText((r as fhirR4.Goal).description);
+    case "Observation":
+      return assessmentDescription(r as fhirR4.Observation);
+  }
+  if (any.code) return conceptText(any.code);
+  if (typeof any.name === "string") return any.name;
+  const name = any.name?.[0];
+  if (name) return name.text ?? [...(name.given ?? []), name.family].filter(Boolean).join(" ");
+  return any.title;
+}
+
+export interface AssessmentFocus {
+  /** Resource type, e.g. "Goal"; "Resource" when neither the reference nor a lookup says. */
+  type: string;
+  description: string;
+}
+
+/**
+ * What each Observation.focus is about: its resource type and a description, from the resolved
+ * resource when the lookup finds it, else the reference's display, identifier or id.
+ */
+export function assessmentFocus(
+  obs: fhirR4.Observation,
+  lookup?: ResourceLookup,
+): AssessmentFocus[] {
+  return (obs.focus ?? []).map((f) => {
+    const resolved = f.reference ? lookup?.(f.reference) : undefined;
+    const typeId = f.reference?.match(/([A-Za-z]+)\/([^/]+)$/);
+    const type = resolved?.resourceType ?? f.type ?? typeId?.[1] ?? "Resource";
+    const description =
+      (resolved && describeResource(resolved)) ??
+      f.display ??
+      f.identifier?.value ??
+      typeId?.[2] ??
+      f.reference ??
+      "";
+    return { type, description };
+  });
+}

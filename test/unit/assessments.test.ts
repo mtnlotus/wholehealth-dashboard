@@ -1,11 +1,15 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { describe, expect, it } from "vitest";
 import {
   assessmentDate,
   assessmentDescription,
+  assessmentFocus,
   assessmentPerformer,
   assessmentValue,
   groupAssessments,
+  indexResources,
   isShownElsewhere,
   isSurvey,
 } from "../../src/lib/assessments";
@@ -217,5 +221,52 @@ describe("assessment columns", () => {
     });
     expect(assessmentPerformer(o)).toBe("Jordan Sample, Practitioner/7");
     expect(assessmentPerformer(obs("n", "2025-01-01", [[survey]]))).toBe("—");
+  });
+});
+
+describe("assessmentFocus", () => {
+  const pco = JSON.parse(
+    readFileSync(path.join(__dirname, "../pco-examples/pco-examples-transaction.json"), "utf8"),
+  ) as fhirR4.Bundle;
+  const lookup = indexResources(pco.entry ?? []);
+  const byId = (id: string) =>
+    pco.entry?.find((e) => e.resource?.id === id)?.resource as fhirR4.Observation;
+
+  it("is empty when the Observation has no focus", () => {
+    expect(assessmentFocus(obs("a", "2026-01-01", []), lookup)).toEqual([]);
+  });
+
+  it("describes a focus Goal by its text, resolved from the bundle", () => {
+    expect(assessmentFocus(byId("pcoPROMScoreAnxietyBaseline"), lookup)).toEqual([
+      {
+        type: "Goal",
+        description:
+          "I will socialize with family and friends in public settings at least 2x per week.",
+      },
+    ]);
+  });
+
+  it("describes a focus Observation by its code", () => {
+    const o = obs("b", "2026-01-01", [], {
+      focus: [{ reference: "Observation/pcoWhatMattersFoodExample" }],
+    });
+    const [focus] = assessmentFocus(o, lookup);
+    expect(focus.type).toBe("Observation");
+    expect(focus.description).toBe(
+      assessmentDescription(byId("pcoWhatMattersFoodExample") as fhirR4.Observation),
+    );
+  });
+
+  it("falls back to the reference's display, then its id, when it cannot be resolved", () => {
+    const o = obs("c", "2026-01-01", [], {
+      focus: [
+        { reference: "Goal/elsewhere", display: "Walk daily" },
+        { reference: "https://ehr.example/fhir/Condition/c1" },
+      ],
+    });
+    expect(assessmentFocus(o, lookup)).toEqual([
+      { type: "Goal", description: "Walk daily" },
+      { type: "Condition", description: "c1" },
+    ]);
   });
 });
