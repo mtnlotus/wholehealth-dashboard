@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
 import { GaugeArc } from "../../components/GaugeArc";
 import type { TabId } from "../../components/PatientHeader";
+import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
 import { useAppStore } from "../../store/appStore";
 
@@ -116,8 +117,9 @@ function GoalRow({ goal }: { goal: Goal }) {
         </div>
       )}
 
-      {/* Goal Attainment Scaling */}
+      {/* Goal progress: Goal Attainment Scaling and PROM outcome measures */}
       <GasRating goal={goal} />
+      <PromRating goal={goal} />
 
       {/* Dates + status row */}
       <div

@@ -36,7 +36,7 @@ function GasScale({ score }: { score: number }) {
 }
 
 /** "2025-06-26" → "Jun 26, 2025" */
-function formatDate(date: string): string {
+export function formatDate(date: string): string {
   const d = new Date(`${date.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return date;
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

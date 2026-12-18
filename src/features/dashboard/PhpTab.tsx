@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Goal } from "coach-notes";
 import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
+import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
 import { SHCSelectionModal } from "../sharing/SHCSelectionModal";
 import { useAppStore } from "../../store/appStore";
@@ -64,6 +65,7 @@ function GoalRow({ goal }: { goal: Goal }) {
         </div>
       )}
       <GasRating goal={goal} />
+      <PromRating goal={goal} />
       <div
         style={{
           display: "flex",

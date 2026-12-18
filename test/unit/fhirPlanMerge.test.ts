@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { type PhpData, buildBundle } from "coach-notes";
 import { describe, expect, it } from "vitest";
@@ -177,6 +179,30 @@ describe("combinePlan", () => {
     expect(data.strengths).toEqual(["Persistent"]);
     expect(data.vision).toBe("Stay active with my kids");
     expect(plan?.warnings).toEqual([]); // the notes name no patient
+  });
+
+  it("reads PROM scores for a goal: latest, baseline and target (PCO IG examples)", () => {
+    const pco = JSON.parse(
+      readFileSync(path.join(__dirname, "../pco-examples/pco-examples-transaction.json"), "utf8"),
+    ) as fhirR4.Bundle;
+    const goals = combinePlan(null, pco)?.phpData.goals ?? [];
+    const anxiety = goals.find((g) => g.text.startsWith("I will socialize"));
+    expect(anxiety?.prom_scores).toEqual([
+      {
+        code: "70274-6",
+        system: "http://loinc.org",
+        display: "Generalized anxiety disorder 7 item (GAD-7) total score",
+        value: 10,
+        unit: "score",
+        date: "2025-07-15",
+        baseline_value: 15,
+        baseline_date: "2025-04-22",
+        target_value: 10,
+        target_comparator: "<",
+      },
+    ]);
+    // the GAS-measured goal has no PROM scores
+    expect(goals.find((g) => g.gas_score !== undefined)?.prom_scores).toBeUndefined();
   });
 
   const notesFor = (patient: PhpData["patient"]) => {
