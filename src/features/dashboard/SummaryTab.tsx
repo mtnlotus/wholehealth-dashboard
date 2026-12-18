@@ -184,11 +184,13 @@ export function SummaryTab({ onTabChange }: Props) {
 
   const byStartDateDesc = (a: { start_date?: string }, b: { start_date?: string }) =>
     (b.start_date ?? "").localeCompare(a.start_date ?? "");
-  const mostRecent = <T extends { start_date?: string }>(goals: T[]): T[] =>
-    goals.slice().sort(byStartDateDesc).slice(0, 1);
+  const isActive = (g: Goal) => (g.lifecycle_status ?? "active") === "active";
 
-  const longTermGoals = mostRecent(phpData.goals.filter((g) => g.goal_type === "long-term"));
-  const shortTermGoals = mostRecent(phpData.goals.filter((g) => g.goal_type === "short-term"));
+  // Every active goal of a type, most recent first.
+  const activeGoals = (type: string) =>
+    phpData.goals.filter((g) => g.goal_type === type && isActive(g)).sort(byStartDateDesc);
+  const longTermGoals = activeGoals("long-term");
+  const shortTermGoals = activeGoals("short-term");
   const wbs = phpData.wbs;
 
   return (
