@@ -19,9 +19,13 @@ const isSurveyCoding = (c: fhirR4.Coding) =>
 const LOINC_SYSTEM = "http://loinc.org";
 const PCO_READINESS_SYSTEM =
   "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary";
-/** Mountain Lotus WellBeing "Why Statement" panel; its member carries the statement text. */
-const REFLECTION_SYSTEM = "http://mtnlotus.com/fhir/mlw/CodeSystem/reflection";
-const WHY_STATEMENT_CODE = "visionForHealth";
+const SNOMED_SYSTEM = "http://snomed.info/sct";
+/**
+ * SNOMED CT 247751003 |Sense of purpose|: the Mission, Aspiration, Purpose (MAP), a.k.a. Why
+ * Statement or What Matters Most.
+ */
+const MAP_CODE = "247751003";
+const MAP_DISPLAY = "Sense of purpose";
 /** GAS scores: practitioner and patient follow-up (coach-notes), and the GAS baseline. */
 const GAS_LOINC_CODES = new Set([
   GAS_FOLLOWUP_CODES.practitioner.code,
@@ -29,25 +33,16 @@ const GAS_LOINC_CODES = new Set([
   "112296-9",
 ]);
 
-const isWhyStatement = (obs: fhirR4.Observation) =>
-  (obs.code?.coding ?? []).some(
-    (c) => c.system === REFLECTION_SYSTEM && c.code === WHY_STATEMENT_CODE,
-  );
-
 /**
  * Whether a survey Observation is already shown on another tab, by its code: readiness
- * (importance / confidence) and GAS scores on the goals, Well-Being Signs on their own tab, and
- * the Why Statement.
+ * (importance / confidence) and GAS scores on the goals, Well-Being Signs on their own tab.
  */
 export function isShownElsewhere(obs: fhirR4.Observation): boolean {
-  return (
-    isWhyStatement(obs) ||
-    (obs.code?.coding ?? []).some(
-      (c) =>
-        c.system === PCO_READINESS_SYSTEM ||
-        c.system === WBS_SYSTEM ||
-        (c.system === LOINC_SYSTEM && !!c.code && GAS_LOINC_CODES.has(c.code)),
-    )
+  return (obs.code?.coding ?? []).some(
+    (c) =>
+      c.system === PCO_READINESS_SYSTEM ||
+      c.system === WBS_SYSTEM ||
+      (c.system === LOINC_SYSTEM && !!c.code && GAS_LOINC_CODES.has(c.code)),
   );
 }
 
@@ -57,16 +52,6 @@ export function isShownElsewhere(obs: fhirR4.Observation): boolean {
  */
 export const isEmptyPanel = (obs: fhirR4.Observation) =>
   (obs.hasMember?.length ?? 0) > 0 && ownValue(obs) === undefined;
-
-/** Keys a reference to `obs` may use; by default "Observation/{id}". */
-export type ReferenceKeys = (obs: fhirR4.Observation) => string[];
-const defaultKeys: ReferenceKeys = (obs) => (obs.id ? [`Observation/${obs.id}`] : []);
-
-/** A reference's lookup keys: as written, and its trailing "Type/id" if it is an absolute URL. */
-function refKeys(ref: string): string[] {
-  const parts = ref.split("/");
-  return parts.length > 2 ? [ref, parts.slice(-2).join("/")] : [ref];
-}
 
 /** Whether an Observation is categorized as a survey (assessment). */
 export function isSurvey(obs: fhirR4.Observation): boolean {
@@ -110,32 +95,14 @@ const byDateDesc = (a: fhirR4.Observation, b: fhirR4.Observation) =>
 /**
  * Group survey Observations by their second category (e.g. functional-status,
  * cognitive-status), most recent first within each group. Left out: Observations shown on other
- * tabs (see `isShownElsewhere`), panels with no value of their own, and the members of a Why
- * Statement panel, which hold the statement text. Groups are ordered by label, with
- * Observations that only carry the survey category last.
- *
- * `keysOf` gives the keys other Observations' hasMember references can use for an Observation;
- * pass it when references are bundle fullUrls rather than "Observation/{id}".
+ * tabs (see `isShownElsewhere`) and panels with no value of their own. Groups are ordered by
+ * label, with Observations that only carry the survey category last, labeled "Other".
  */
-export function groupAssessments(
-  observations: fhirR4.Observation[],
-  keysOf: ReferenceKeys = defaultKeys,
-): AssessmentGroup[] {
-  const whyStatementMembers = new Set(
-    observations
-      .filter(isWhyStatement)
-      .flatMap((p) => p.hasMember ?? [])
-      .flatMap((m) => (m.reference ? refKeys(m.reference) : [])),
-  );
-  const isWhyStatementMember = (obs: fhirR4.Observation) =>
-    keysOf(obs).some((k) => whyStatementMembers.has(k));
-
+export function groupAssessments(observations: fhirR4.Observation[]): AssessmentGroup[] {
   const groups = new Map<string, AssessmentGroup>();
   for (const obs of observations) {
-    if (!isSurvey(obs) || isShownElsewhere(obs) || isEmptyPanel(obs) || isWhyStatementMember(obs)) {
-      continue;
-    }
-    const { key, label } = secondaryCategory(obs) ?? { key: SURVEY, label: "Survey" };
+    if (!isSurvey(obs) || isShownElsewhere(obs) || isEmptyPanel(obs)) continue;
+    const { key, label } = secondaryCategory(obs) ?? { key: SURVEY, label: "Other" };
     let group = groups.get(key);
     if (!group) {
       group = { key, label, observations: [] };
@@ -155,7 +122,14 @@ function conceptText(cc: fhirR4.CodeableConcept | undefined): string | undefined
 
 /** Description of what was assessed, from Observation.code. */
 export function assessmentDescription(obs: fhirR4.Observation): string {
-  return conceptText(obs.code) ?? "Unknown assessment";
+  const code = obs.code;
+  if (code?.text) return code.text;
+  const codings = code?.coding ?? [];
+  const display = codings.find((c) => c.display)?.display;
+  if (display) return display;
+  // Codes our own data uses without a display
+  if (codings.some((c) => c.system === SNOMED_SYSTEM && c.code === MAP_CODE)) return MAP_DISPLAY;
+  return codings[0]?.code ?? "Unknown assessment";
 }
 
 type Valued = Partial<

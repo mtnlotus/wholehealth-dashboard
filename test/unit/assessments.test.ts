@@ -46,11 +46,11 @@ describe("groupAssessments", () => {
     expect(groups.flatMap((g) => g.observations.map((o) => o.id))).not.toContain("lab");
   });
 
-  it("groups by the second category, survey-only last", () => {
+  it("groups by the second category, survey-only last as Other", () => {
     expect(groups.map((g) => [g.key, g.label])).toEqual([
       ["cognitive-status", "Cognitive Status"],
       ["functional-status", "Functional Status"],
-      ["survey", "Survey"],
+      ["survey", "Other"],
     ]);
   });
 
@@ -101,7 +101,7 @@ describe("isShownElsewhere", () => {
   });
 });
 
-describe("panels and the Why Statement", () => {
+describe("panels, the Why Statement and the MAP", () => {
   const REFLECTION = "http://mtnlotus.com/fhir/mlw/CodeSystem/reflection";
   const whyPanel = (memberRef: string) =>
     obs("why", "2025-06-14", [[survey]], {
@@ -120,19 +120,14 @@ describe("panels and the Why Statement", () => {
   const ids = (groups: ReturnType<typeof groupAssessments>) =>
     groups.flatMap((g) => g.observations.map((o) => o.id));
 
-  it("omits the Why Statement panel and its member, by Observation/{id} reference", () => {
-    expect(isShownElsewhere(whyPanel("Observation/text"))).toBe(true);
-    expect(ids(groupAssessments([whyPanel("Observation/text"), whyText, q1]))).toEqual(["q1"]);
-  });
-
-  it("matches the member by absolute URL or by bundle fullUrl", () => {
-    const absolute = whyPanel("https://ehr.test/fhir/Observation/text");
-    expect(ids(groupAssessments([absolute, whyText, q1]))).toEqual(["q1"]);
-
-    const byFullUrl = whyPanel("resource:7");
-    const keys = (o: fhirR4.Observation) => (o === whyText ? ["resource:7"] : []);
-    expect(ids(groupAssessments([byFullUrl, whyText, q1], keys))).toEqual(["q1"]);
-    expect(ids(groupAssessments([byFullUrl, whyText, q1]))).toContain("text"); // no fullUrl given
+  it("shows the Why Statement text and the MAP, dropping the Why panel itself", () => {
+    const map = obs("map", "2026-04-14", [[survey]], {
+      code: { coding: [{ system: "http://snomed.info/sct", code: "247751003" }] },
+      valueString: "Spend quality time with family.",
+    });
+    const why = whyPanel("Observation/text");
+    expect(isShownElsewhere(why)).toBe(false);
+    expect(ids(groupAssessments([why, whyText, map, q1])).sort()).toEqual(["map", "q1", "text"]);
   });
 
   it("omits other panels without a value but keeps their members", () => {
@@ -153,6 +148,20 @@ describe("panels and the Why Statement", () => {
 });
 
 describe("assessment columns", () => {
+  it("labels the MAP's SNOMED code when it has no text or display", () => {
+    const map = (coding: fhirR4.Coding, text?: string) =>
+      assessmentDescription(
+        obs("m", "2025-01-01", [[survey]], { code: { coding: [coding], text } }),
+      );
+    const SNOMED = "http://snomed.info/sct";
+    expect(map({ system: SNOMED, code: "247751003" })).toBe("Sense of purpose");
+    expect(map({ system: SNOMED, code: "247751003", display: "Own display" })).toBe("Own display");
+    expect(map({ system: SNOMED, code: "247751003" }, "What matters most")).toBe(
+      "What matters most",
+    );
+    expect(map({ system: SNOMED, code: "12345" })).toBe("12345");
+  });
+
   it("describes from code text, else the first coding's display", () => {
     expect(assessmentDescription(obs("a", "2025-01-01", [[survey]]))).toBe("Assessment a");
     const coded = obs("b", "2025-01-01", [[survey]], {

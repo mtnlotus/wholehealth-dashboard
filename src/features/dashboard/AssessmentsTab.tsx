@@ -187,20 +187,12 @@ export function AssessmentsTab() {
   } = useAssessments(isSmartMode && supported ? patientId : undefined);
 
   const groups = useMemo(() => {
-    if (isSmartMode) return groupAssessments(ehrObservations);
-    // In a bundle, panels may reference their members by fullUrl (e.g. "resource:3").
-    const fullUrls = new Map<fhirR4.Observation, string>();
-    const observations: fhirR4.Observation[] = [];
-    for (const e of fhirBundle?.entry ?? []) {
-      const r = e.resource as fhirR4.Observation | undefined;
-      if (r?.resourceType !== "Observation") continue;
-      observations.push(r);
-      if (e.fullUrl) fullUrls.set(r, e.fullUrl);
-    }
-    return groupAssessments(observations, (obs) => {
-      const url = fullUrls.get(obs);
-      return [...(url ? [url] : []), ...(obs.id ? [`Observation/${obs.id}`] : [])];
-    });
+    const observations = isSmartMode
+      ? ehrObservations
+      : (fhirBundle?.entry ?? [])
+          .map((e) => e.resource as fhirR4.Observation)
+          .filter((r) => r?.resourceType === "Observation");
+    return groupAssessments(observations);
   }, [isSmartMode, ehrObservations, fhirBundle]);
 
   const content = (() => {
