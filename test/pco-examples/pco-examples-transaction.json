@@ -1,0 +1,1811 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Patient/pcoPatientJones",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pcoPatientJones",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-patient"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Patient pcoPatientJones</b></p><a name=\"pcoPatientJones\"> </a><a name=\"hcpcoPatientJones\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"http://hl7.org/fhir/us/core/STU6.1/StructureDefinition-us-core-patient.html\">US Core Patient Profile</a></p></div><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</p><hr/></div>"
+        },
+        "identifier": [
+          {
+            "use": "official",
+            "system": "http://example.org",
+            "value": "ee8d4ac0-545c-4501-8d7e-646bfbda1db5"
+          }
+        ],
+        "name": [
+          {
+            "family": "Jones",
+            "given": [
+              "Dorothy"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1975-05-25"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/pcoPatientJones"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Practitioner/pcoPractitionerAnderson",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "pcoPractitionerAnderson",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Practitioner pcoPractitionerAnderson</b></p><a name=\"pcoPractitionerAnderson\"> </a><a name=\"hcpcoPractitionerAnderson\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"http://hl7.org/fhir/us/core/STU6.1/StructureDefinition-us-core-practitioner.html\">US Core Practitioner Profile</a></p></div><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">John Anderson, MD (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</p><hr/><table class=\"grid\"><tr><td style=\"background-color: #f3f5da\" title=\"Administrative gender\">Gender:</td><td colspan=\"3\">Male</td></tr></table></div>"
+        },
+        "identifier": [
+          {
+            "system": "http://hl7.org/fhir/sid/us-npi",
+            "value": "9941339100"
+          }
+        ],
+        "name": [
+          {
+            "text": "John Anderson, MD",
+            "family": "Anderson",
+            "given": [
+              "John"
+            ],
+            "suffix": [
+              "MD"
+            ]
+          }
+        ],
+        "gender": "male"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/pcoPractitionerAnderson"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Practitioner/pcoPractitionerGonzalez",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "pcoPractitionerGonzalez",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Practitioner pcoPractitionerGonzalez</b></p><a name=\"pcoPractitionerGonzalez\"> </a><a name=\"hcpcoPractitionerGonzalez\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"http://hl7.org/fhir/us/core/STU6.1/StructureDefinition-us-core-practitioner.html\">US Core Practitioner Profile</a></p></div><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">Maria Gonzalez, NBC-HWC (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</p><hr/><table class=\"grid\"><tr><td style=\"background-color: #f3f5da\" title=\"Administrative gender\">Gender:</td><td colspan=\"3\">Female</td></tr></table></div>"
+        },
+        "identifier": [
+          {
+            "system": "http://hl7.org/fhir/sid/us-npi",
+            "value": "9941339100"
+          }
+        ],
+        "name": [
+          {
+            "text": "Maria Gonzalez, NBC-HWC",
+            "family": "Gonzalez",
+            "given": [
+              "Maria"
+            ],
+            "suffix": [
+              "NBC-HWC"
+            ]
+          }
+        ],
+        "gender": "female"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/pcoPractitionerGonzalez"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/CarePlan/pcoSocialConnectionsCarePlanExample",
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "pcoSocialConnectionsCarePlanExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-care-plan"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: CarePlan pcoSocialConnectionsCarePlanExample</b></p><a name=\"pcoSocialConnectionsCarePlanExample\"> </a><a name=\"hcpcoSocialConnectionsCarePlanExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-care-plan.html\">Person-Centered Care Plan</a></p></div><p><b>status</b>: Active</p><p><b>intent</b>: Plan</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/core/CodeSystem/careplan-category assess-plan}\">Assessment and Plan of Treatment</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>period</b>: 2025-02-15 --&gt; 2025-09-30</p><p><b>goal</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><h3>Activities</h3><table class=\"grid\"><tr><td style=\"display: none\">-</td><td><b>Reference</b></td></tr><tr><td style=\"display: none\">*</td><td><a href=\"ServiceRequest-pcoMindfulnessSupportProgram.html\">ServiceRequest Mindfulness Based Stress Reduction program (regime/therapy)</a></td></tr></table></div>"
+        },
+        "status": "active",
+        "intent": "plan",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/careplan-category",
+                "code": "assess-plan"
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "period": {
+          "start": "2025-02-15",
+          "end": "2025-09-30"
+        },
+        "goal": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "activity": [
+          {
+            "reference": {
+              "reference": "ServiceRequest/pcoMindfulnessSupportProgram"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "CarePlan/pcoSocialConnectionsCarePlanExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Goal/pcoGoalAnxietyExample",
+      "resource": {
+        "resourceType": "Goal",
+        "id": "pcoGoalAnxietyExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-prom-goal-profile"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Goal pcoGoalAnxietyExample</b></p><a name=\"pcoGoalAnxietyExample\"> </a><a name=\"hcpcoGoalAnxietyExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-prom-goal-profile.html\">Person-Centered PROM Goal</a></p></div><p><b>lifecycleStatus</b>: Active</p><p><b>achievementStatus</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/goal-achievement in-progress}\">In Progress</span></p><p><b>category</b>: <span title=\"Codes:{http://snomed.info/sct 1031541000124100}\">Social and role functioning goal domain</span></p><p><b>description</b>: <span title=\"Codes:\">I will socialize with family and friends in public settings at least 2x per week.</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>start</b>: 2025-04-22</p><h3>Targets</h3><table class=\"grid\"><tr><td style=\"display: none\">-</td><td><b>Measure</b></td><td><b>Detail[x]</b></td><td><b>Due[x]</b></td></tr><tr><td style=\"display: none\">*</td><td><span title=\"Codes:{http://loinc.org 70274-6}\">Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]</span></td><td>&lt;10 score<span style=\"background: LightGoldenRodYellow\"> (Details: UCUM  code1 = '1')</span></td><td>2025-09-30</td></tr></table><p><b>expressedBy</b>: <a href=\"Practitioner-pcoPractitionerAnderson.html\">John Anderson, MD (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</a></p><p><b>addresses</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">What Matters: Family &amp; Friends</a></p></div>"
+        },
+        "lifecycleStatus": "active",
+        "achievementStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/goal-achievement",
+              "code": "in-progress"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "1031541000124100",
+                "display": "Social and role functioning goal domain"
+              }
+            ]
+          }
+        ],
+        "description": {
+          "text": "I will socialize with family and friends in public settings at least 2x per week."
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "startDate": "2025-04-22",
+        "target": [
+          {
+            "measure": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "70274-6",
+                  "display": "Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]"
+                }
+              ]
+            },
+            "detailQuantity": {
+              "value": 10,
+              "comparator": "<",
+              "unit": "score",
+              "system": "http://unitsofmeasure.org",
+              "code": "1"
+            },
+            "dueDate": "2025-09-30"
+          }
+        ],
+        "expressedBy": {
+          "reference": "Practitioner/pcoPractitionerAnderson"
+        },
+        "addresses": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample",
+            "display": "What Matters: Family & Friends"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Goal/pcoGoalAnxietyExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Goal/pcoGoalSocialConnectionsWithGAS",
+      "resource": {
+        "resourceType": "Goal",
+        "id": "pcoGoalSocialConnectionsWithGAS",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-gas-goal-profile"
+          ]
+        },
+        "text": {
+          "status": "extensions",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Goal pcoGoalSocialConnectionsWithGAS</b></p><a name=\"pcoGoalSocialConnectionsWithGAS\"> </a><a name=\"hcpcoGoalSocialConnectionsWithGAS\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-gas-goal-profile.html\">Person-Centered GAS Goal</a></p></div><blockquote><p><b>Goal Attainment Scaling Extension</b></p><ul><li>level: <a href=\"https://loinc.org/LA34479-8\">LOINC: LA34479-8</a> (Much better than expected)</li><li>progressText: I am practicing being present when interacting with family and friends in an uplifting way at least 5x monthly.</li></ul></blockquote><blockquote><p><b>Goal Attainment Scaling Extension</b></p><ul><li>level: <a href=\"https://loinc.org/LA34480-6\">LOINC: LA34480-6</a> (Better than expected)</li><li>progressText: I am practicing being present when interacting with family and friends in an uplifting way at least 4x monthly.</li></ul></blockquote><blockquote><p><b>Goal Attainment Scaling Extension</b></p><ul><li>level: <a href=\"https://loinc.org/LA34481-4\">LOINC: LA34481-4</a> (Expected outcome)</li><li>progressText: I am practicing being present when interacting with family and friends in an uplifting way at least 3x monthly.</li></ul></blockquote><blockquote><p><b>Goal Attainment Scaling Extension</b></p><ul><li>level: <a href=\"https://loinc.org/LA34483-0\">LOINC: LA34483-0</a> (Less than expected)</li><li>progressText: I am practicing being present when interacting with family and friends in an uplifting way 1-2x per month.</li></ul></blockquote><blockquote><p><b>Goal Attainment Scaling Extension</b></p><ul><li>level: <a href=\"https://loinc.org/LA34484-8\">LOINC: LA34484-8</a> (Much less than expected)</li><li>progressText: I do not interact with family and friends at all each month.</li></ul></blockquote><p><b>lifecycleStatus</b>: Active</p><p><b>achievementStatus</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/goal-achievement in-progress}\">In Progress</span></p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://snomed.info/sct 1031541000124100}\">Social and role functioning goal domain</span></p><p><b>description</b>: <span title=\"Codes:\">I will practice being present when interacting with family and friends in an uplifting way at least 3x monthly.</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>start</b>: 2025-02-15</p><h3>Targets</h3><table class=\"grid\"><tr><td style=\"display: none\">-</td><td><b>Due[x]</b></td></tr><tr><td style=\"display: none\">*</td><td>2025-07-31</td></tr></table><p><b>expressedBy</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>addresses</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">What Matters: Family &amp; Friends</a></p></div>"
+        },
+        "extension": [
+          {
+            "extension": [
+              {
+                "url": "level",
+                "valueCoding": {
+                  "system": "http://loinc.org",
+                  "code": "LA34479-8",
+                  "display": "Much better than expected"
+                }
+              },
+              {
+                "url": "progressText",
+                "valueString": "I am practicing being present when interacting with family and friends in an uplifting way at least 5x monthly."
+              }
+            ],
+            "url": "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-attainment-scaling"
+          },
+          {
+            "extension": [
+              {
+                "url": "level",
+                "valueCoding": {
+                  "system": "http://loinc.org",
+                  "code": "LA34480-6",
+                  "display": "Better than expected"
+                }
+              },
+              {
+                "url": "progressText",
+                "valueString": "I am practicing being present when interacting with family and friends in an uplifting way at least 4x monthly."
+              }
+            ],
+            "url": "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-attainment-scaling"
+          },
+          {
+            "extension": [
+              {
+                "url": "level",
+                "valueCoding": {
+                  "system": "http://loinc.org",
+                  "code": "LA34481-4",
+                  "display": "Expected outcome"
+                }
+              },
+              {
+                "url": "progressText",
+                "valueString": "I am practicing being present when interacting with family and friends in an uplifting way at least 3x monthly."
+              }
+            ],
+            "url": "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-attainment-scaling"
+          },
+          {
+            "extension": [
+              {
+                "url": "level",
+                "valueCoding": {
+                  "system": "http://loinc.org",
+                  "code": "LA34483-0",
+                  "display": "Less than expected"
+                }
+              },
+              {
+                "url": "progressText",
+                "valueString": "I am practicing being present when interacting with family and friends in an uplifting way 1-2x per month."
+              }
+            ],
+            "url": "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-attainment-scaling"
+          },
+          {
+            "extension": [
+              {
+                "url": "level",
+                "valueCoding": {
+                  "system": "http://loinc.org",
+                  "code": "LA34484-8",
+                  "display": "Much less than expected"
+                }
+              },
+              {
+                "url": "progressText",
+                "valueString": "I do not interact with family and friends at all each month."
+              }
+            ],
+            "url": "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-attainment-scaling"
+          }
+        ],
+        "lifecycleStatus": "active",
+        "achievementStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/goal-achievement",
+              "code": "in-progress"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://snomed.info/sct",
+                "code": "1031541000124100",
+                "display": "Social and role functioning goal domain"
+              }
+            ]
+          }
+        ],
+        "description": {
+          "text": "I will practice being present when interacting with family and friends in an uplifting way at least 3x monthly."
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "startDate": "2025-02-15",
+        "target": [
+          {
+            "dueDate": "2025-07-31"
+          }
+        ],
+        "expressedBy": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "addresses": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample",
+            "display": "What Matters: Family & Friends"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Goal/pcoGoalSocialConnectionsWithGAS"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoBarrierAnxietyCodedValue",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoBarrierAnxietyCodedValue",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-barrier"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoBarrierAnxietyCodedValue</b></p><a name=\"pcoBarrierAnxietyCodedValue\"> </a><a name=\"hcpcoBarrierAnxietyCodedValue\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-goal-barrier.html\">Goal Barrier</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 811791000000103}\">Identifying barriers to goal achievement</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2025-02-15 15:00:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: <span title=\"Codes:{http://snomed.info/sct 48694002}\">Feeling anxious</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "811791000000103",
+              "display": "Identifying barriers to goal achievement"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2025-02-15T15:00:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "48694002",
+              "display": "Feeling anxious"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoBarrierAnxietyCodedValue"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoBarrierFreeTextValue",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoBarrierFreeTextValue",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-goal-barrier"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoBarrierFreeTextValue</b></p><a name=\"pcoBarrierFreeTextValue\"> </a><a name=\"hcpcoBarrierFreeTextValue\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-goal-barrier.html\">Goal Barrier</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 811791000000103}\">Identifying barriers to goal achievement</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2025-02-15 15:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: I don't like to drive when it's dark.</p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "811791000000103",
+              "display": "Identifying barriers to goal achievement"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2025-02-15T15:05:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueString": "I don't like to drive when it's dark."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoBarrierFreeTextValue"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoGASScoreBaselineExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoGASScoreBaselineExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-gas-score-observation"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoGASScoreBaselineExample</b></p><a name=\"pcoGASScoreBaselineExample\"> </a><a name=\"hcpcoGASScoreBaselineExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-gas-score-observation.html\">Goal Attainment Scaling (GAS) score observation</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://loinc.org 112296-9}\">Goal attainment scale GAS baseline</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2025-02-15 15:15:00+0000</p><p><b>performer</b>: <a href=\"Practitioner-pcoPractitionerGonzalez.html\">Maria Gonzalez, NBC-HWC (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA34483-0}\">Less than expected</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "112296-9",
+              "display": "Goal attainment scale GAS baseline"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2025-02-15T15:15:00Z",
+        "performer": [
+          {
+            "reference": "Practitioner/pcoPractitionerGonzalez"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA34483-0",
+              "display": "Less than expected"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoGASScoreBaselineExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoGASScorePatientFollowupExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoGASScorePatientFollowupExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-gas-score-observation"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoGASScorePatientFollowupExample</b></p><a name=\"pcoGASScorePatientFollowupExample\"> </a><a name=\"hcpcoGASScorePatientFollowupExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-gas-score-observation.html\">Goal Attainment Scaling (GAS) score observation</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://loinc.org 107334-5}\">Patient follow-up goal attainment scaling score</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I will practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2025-03-10 10:15:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA34483-0}\">Less than expected</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "107334-5",
+              "display": "Patient follow-up goal attainment scaling score"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2025-03-10T10:15:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA34483-0",
+              "display": "Less than expected"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoGASScorePatientFollowupExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoGASScorePractitionerFollowupExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoGASScorePractitionerFollowupExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-gas-score-observation"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoGASScorePractitionerFollowupExample</b></p><a name=\"pcoGASScorePractitionerFollowupExample\"> </a><a name=\"hcpcoGASScorePractitionerFollowupExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-gas-score-observation.html\">Goal Attainment Scaling (GAS) score observation</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/core/CodeSystem/us-core-category functional-status}\">Functional Status</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://loinc.org 107333-7}\">Practitioner follow-up goal attainment scaling score</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I will practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2025-04-17 10:15:00+0000</p><p><b>performer</b>: <a href=\"Practitioner-pcoPractitionerGonzalez.html\">Maria Gonzalez, NBC-HWC (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA34481-4}\">Expected outcome</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-category",
+                "code": "functional-status",
+                "display": "Functional Status"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "107333-7",
+              "display": "Practitioner follow-up goal attainment scaling score"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2025-04-17T10:15:00Z",
+        "performer": [
+          {
+            "reference": "Practitioner/pcoPractitionerGonzalez"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA34481-4",
+              "display": "Expected outcome"
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoGASScorePractitionerFollowupExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoPROMScoreAnxietyBaseline",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoPROMScoreAnxietyBaseline",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-prom-score-observation"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoPROMScoreAnxietyBaseline</b></p><a name=\"pcoPROMScoreAnxietyBaseline\"> </a><a name=\"hcpcoPROMScoreAnxietyBaseline\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-prom-score-observation.html\">Patient-Reported Outcome Measure (PROM) score observation</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://loinc.org 70274-6}\">Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalAnxietyExample.html\">Goal: lifecycleStatus = active; achievementStatus = In Progress; category = Social and role functioning goal domain; description = I will socialize with family and friends in public settings at least 2x per week.; start[x] = 2025-04-22</a></p><p><b>effective</b>: 2025-04-22 13:15:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 15 score<span style=\"background: LightGoldenRodYellow\"> (Details: UCUM  code1 = '1')</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "70274-6",
+              "display": "Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalAnxietyExample"
+          }
+        ],
+        "effectiveDateTime": "2025-04-22T13:15:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueQuantity": {
+          "value": 15,
+          "unit": "score",
+          "system": "http://unitsofmeasure.org",
+          "code": "1"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoPROMScoreAnxietyBaseline"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoPROMScoreAnxietyFollowUp",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoPROMScoreAnxietyFollowUp",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-prom-score-observation"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoPROMScoreAnxietyFollowUp</b></p><a name=\"pcoPROMScoreAnxietyFollowUp\"> </a><a name=\"hcpcoPROMScoreAnxietyFollowUp\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-prom-score-observation.html\">Patient-Reported Outcome Measure (PROM) score observation</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://loinc.org 70274-6}\">Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalAnxietyExample.html\">Goal: lifecycleStatus = active; achievementStatus = In Progress; category = Social and role functioning goal domain; description = I will socialize with family and friends in public settings at least 2x per week.; start[x] = 2025-04-22</a></p><p><b>effective</b>: 2025-07-15 13:15:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 10 score<span style=\"background: LightGoldenRodYellow\"> (Details: UCUM  code1 = '1')</span></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "70274-6",
+              "display": "Generalized anxiety disorder 7 item (GAD-7) total score [Reported.PHQ]"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalAnxietyExample"
+          }
+        ],
+        "effectiveDateTime": "2025-07-15T13:15:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueQuantity": {
+          "value": 10,
+          "unit": "score",
+          "system": "http://unitsofmeasure.org",
+          "code": "1"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoPROMScoreAnxietyFollowUp"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoReadinessAssessmentConfidence",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoReadinessAssessmentConfidence",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoReadinessAssessmentConfidence</b></p><a name=\"pcoReadinessAssessmentConfidence\"> </a><a name=\"hcpcoReadinessAssessmentConfidence\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-readiness-assessment.html\">Readiness Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary confidence}\">Confidence to change</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2024-04-10 15:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA6114-8}\">3</span></p><p><b>derivedFrom</b>: <a href=\"Observation-pcoReadinessAssessmentPanel.html\">Observation Readiness assessment</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary",
+              "code": "confidence",
+              "display": "Confidence to change"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2024-04-10T15:05:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA6114-8",
+              "display": "3"
+            }
+          ]
+        },
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoReadinessAssessmentPanel"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoReadinessAssessmentConfidence"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoReadinessAssessmentImportance",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoReadinessAssessmentImportance",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoReadinessAssessmentImportance</b></p><a name=\"pcoReadinessAssessmentImportance\"> </a><a name=\"hcpcoReadinessAssessmentImportance\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-readiness-assessment.html\">Readiness Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary importance}\">Importance of change</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2024-04-10 15:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA10140-4}\">8</span></p><p><b>derivedFrom</b>: <a href=\"Observation-pcoReadinessAssessmentPanel.html\">Observation Readiness assessment</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary",
+              "code": "importance",
+              "display": "Importance of change"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2024-04-10T15:05:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA10140-4",
+              "display": "8"
+            }
+          ]
+        },
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoReadinessAssessmentPanel"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoReadinessAssessmentImportance"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoReadinessAssessmentPanel",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoReadinessAssessmentPanel",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoReadinessAssessmentPanel</b></p><a name=\"pcoReadinessAssessmentPanel\"> </a><a name=\"hcpcoReadinessAssessmentPanel\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-readiness-assessment.html\">Readiness Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary readiness-assessment}\">Readiness assessment</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2024-04-10 15:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>hasMember</b>: </p><ul><li><a href=\"Observation-pcoReadinessAssessmentImportance.html\">Observation Importance of change</a></li><li><a href=\"Observation-pcoReadinessAssessmentConfidence.html\">Observation Confidence to change</a></li></ul></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary",
+              "code": "readiness-assessment",
+              "display": "Readiness assessment"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "focus": [
+          {
+            "reference": "Goal/pcoGoalSocialConnectionsWithGAS"
+          }
+        ],
+        "effectiveDateTime": "2024-04-10T15:05:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "hasMember": [
+          {
+            "reference": "Observation/pcoReadinessAssessmentImportance"
+          },
+          {
+            "reference": "Observation/pcoReadinessAssessmentConfidence"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoReadinessAssessmentPanel"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersFocusAreaExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersFocusAreaExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFocusAreaExample</b></p><a name=\"pcoWhatMattersFocusAreaExample\"> </a><a name=\"hcpcoWhatMattersFocusAreaExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 363702006}\">Has focus</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 17:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: <span title=\"Codes:{http://loinc.org LA14495-8}\">True</span></p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">Observation Family, Friends &amp; Co-Workers</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "363702006",
+              "display": "Has focus"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T17:05:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "LA14495-8",
+              "display": "True"
+            }
+          ]
+        },
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersFocusAreaExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersFoodExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersFoodExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFoodExample</b></p><a name=\"pcoWhatMattersFoodExample\"> </a><a name=\"hcpcoWhatMattersFoodExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary nourishment}\">Food &amp; Drink</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>hasMember</b>: </p><ul><li><a href=\"Observation-pcoWhatMattersFocusAreaExample.html\">Observation Has focus</a></li><li><a href=\"Observation-pcoWhatMattersFoodExampleNowRating.html\">Observation Now Rating</a></li><li><a href=\"Observation-pcoWhatMattersFoodExampleNowReasons.html\">Observation Now Reasons</a></li><li><a href=\"Observation-pcoWhatMattersFoodExampleFutureRating.html\">Observation Future Rating</a></li></ul></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary",
+              "code": "nourishment",
+              "display": "Food & Drink"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "hasMember": [
+          {
+            "reference": "Observation/pcoWhatMattersFocusAreaExample"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersFoodExampleNowRating"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersFoodExampleNowReasons"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersFoodExampleFutureRating"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersFoodExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersFoodExampleFutureRating",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersFoodExampleFutureRating",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFoodExampleFutureRating</b></p><a name=\"pcoWhatMattersFoodExampleFutureRating\"> </a><a name=\"hcpcoWhatMattersFoodExampleFutureRating\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary future-rating}\">Future Rating</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 5</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersFoodExample.html\">Observation Food &amp; Drink</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "future-rating",
+              "display": "Future Rating"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueInteger": 5,
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersFoodExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersFoodExampleFutureRating"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersFoodExampleNowRating",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersFoodExampleNowRating",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFoodExampleNowRating</b></p><a name=\"pcoWhatMattersFoodExampleNowRating\"> </a><a name=\"hcpcoWhatMattersFoodExampleNowRating\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary now-rating}\">Now Rating</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 2</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersFoodExample.html\">Observation Food &amp; Drink</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "now-rating",
+              "display": "Now Rating"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueInteger": 2,
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersFoodExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersFoodExampleNowRating"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersFoodExampleNowReasons",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersFoodExampleNowReasons",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFoodExampleNowReasons</b></p><a name=\"pcoWhatMattersFoodExampleNowReasons\"> </a><a name=\"hcpcoWhatMattersFoodExampleNowReasons\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary now-reasons}\">Now Reasons</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: I keep snacking on junk food all day</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersFoodExample.html\">Observation Food &amp; Drink</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "now-reasons",
+              "display": "Now Reasons"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueString": "I keep snacking on junk food all day",
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersFoodExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersFoodExampleNowReasons"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersPurposeExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersPurposeExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersPurposeExample</b></p><a name=\"pcoWhatMattersPurposeExample\"> </a><a name=\"hcpcoWhatMattersPurposeExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 247751003}\">Sense of purpose</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-07-30 10:35:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: I want to remain healthy and active so that I can travel with my sister and play with my grandchildren.</p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "247751003",
+              "display": "Sense of purpose"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-07-30T10:35:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueString": "I want to remain healthy and active so that I can travel with my sister and play with my grandchildren."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersPurposeExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersRelationshipsExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersRelationshipsExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersRelationshipsExample</b></p><a name=\"pcoWhatMattersRelationshipsExample\"> </a><a name=\"hcpcoWhatMattersRelationshipsExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary relationships}\">Family, Friends &amp; Co-Workers</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:20:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>hasMember</b>: </p><ul><li><a href=\"Observation-pcoWhatMattersRelationshipsExampleNowRating.html\">Observation Now Rating</a></li><li><a href=\"Observation-pcoWhatMattersRelationshipsExampleFutureRating.html\">Observation Future Rating</a></li><li><a href=\"Observation-pcoWhatMattersRelationshipsExampleFutureChanges.html\">Observation Future Changes</a></li><li><a href=\"Observation-pcoWhatMattersFocusAreaExample.html\">Observation Has focus</a></li></ul></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary",
+              "code": "relationships",
+              "display": "Family, Friends & Co-Workers"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:20:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "hasMember": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExampleNowRating"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExampleFutureRating"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExampleFutureChanges"
+          },
+          {
+            "reference": "Observation/pcoWhatMattersFocusAreaExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersRelationshipsExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersRelationshipsExampleFutureChanges",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersRelationshipsExampleFutureChanges",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersRelationshipsExampleFutureChanges</b></p><a name=\"pcoWhatMattersRelationshipsExampleFutureChanges\"> </a><a name=\"hcpcoWhatMattersRelationshipsExampleFutureChanges\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary future-changes}\">Future Changes</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: I want to join a small group of friends for lunch.</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">Observation Family, Friends &amp; Co-Workers</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "future-changes",
+              "display": "Future Changes"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueString": "I want to join a small group of friends for lunch.",
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersRelationshipsExampleFutureChanges"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersRelationshipsExampleFutureRating",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersRelationshipsExampleFutureRating",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersRelationshipsExampleFutureRating</b></p><a name=\"pcoWhatMattersRelationshipsExampleFutureRating\"> </a><a name=\"hcpcoWhatMattersRelationshipsExampleFutureRating\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary future-rating}\">Future Rating</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 4</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">Observation Family, Friends &amp; Co-Workers</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "future-rating",
+              "display": "Future Rating"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueInteger": 4,
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersRelationshipsExampleFutureRating"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersRelationshipsExampleNowRating",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersRelationshipsExampleNowRating",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersRelationshipsExampleNowRating</b></p><a name=\"pcoWhatMattersRelationshipsExampleNowRating\"> </a><a name=\"hcpcoWhatMattersRelationshipsExampleNowRating\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary now-rating}\">Now Rating</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: 1</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersRelationshipsExample.html\">Observation Family, Friends &amp; Co-Workers</a></p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+              "code": "now-rating",
+              "display": "Now Rating"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T15:10:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueInteger": 1,
+        "derivedFrom": [
+          {
+            "reference": "Observation/pcoWhatMattersRelationshipsExample"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersRelationshipsExampleNowRating"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/Observation/pcoWhatMattersStatementExample",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "pcoWhatMattersStatementExample",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersStatementExample</b></p><a name=\"pcoWhatMattersStatementExample\"> </a><a name=\"hcpcoWhatMattersStatementExample\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary nourishment}\">Food &amp; Drink</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>effective</b>: 2025-02-14 12:30:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>value</b>: I would like to learn how to prepare healthy meals, including healthy snacks while I am feeling stressed.</p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+                "code": "what-matters",
+                "display": "What Matters"
+              }
+            ]
+          },
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "survey"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/pco/CodeSystem/personal-health-inventory-temporary",
+              "code": "nourishment",
+              "display": "Food & Drink"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "effectiveDateTime": "2025-02-14T12:30:00Z",
+        "performer": [
+          {
+            "reference": "Patient/pcoPatientJones"
+          }
+        ],
+        "valueString": "I would like to learn how to prepare healthy meals, including healthy snacks while I am feeling stressed."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/pcoWhatMattersStatementExample"
+      }
+    },
+    {
+      "fullUrl": "http://hl7.org/fhir/us/pco/ServiceRequest/pcoMindfulnessSupportProgram",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "pcoMindfulnessSupportProgram",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest"
+          ]
+        },
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: ServiceRequest pcoMindfulnessSupportProgram</b></p><a name=\"pcoMindfulnessSupportProgram\"> </a><a name=\"hcpcoMindfulnessSupportProgram\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"http://hl7.org/fhir/us/core/STU6.1/StructureDefinition-us-core-servicerequest.html\">US Core ServiceRequest Profile</a></p></div><p><b>status</b>: Active</p><p><b>intent</b>: Plan</p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 1259023009}\">Mindfulness Based Stress Reduction program (regime/therapy)</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5 (use: official))</a></p><p><b>occurrence</b>: Once</p><p><b>authoredOn</b>: 2025-02-15</p><p><b>requester</b>: <a href=\"Practitioner-pcoPractitionerAnderson.html\">John Anderson, MD (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</a></p><p><b>note</b>: </p><blockquote><div><p>Trial of mindfulness coaching to support anxiety management</p>\n</div></blockquote></div>"
+        },
+        "status": "active",
+        "intent": "plan",
+        "code": {
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "1259023009",
+              "display": "Mindfulness Based Stress Reduction program (regime/therapy)"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/pcoPatientJones"
+        },
+        "occurrenceTiming": {
+          "repeat": {
+            "boundsPeriod": {
+              "start": "2025-02-15",
+              "end": "2025-06-30"
+            },
+            "frequency": 1,
+            "periodUnit": "wk"
+          }
+        },
+        "authoredOn": "2025-02-15",
+        "requester": {
+          "reference": "Practitioner/pcoPractitionerAnderson"
+        },
+        "note": [
+          {
+            "text": "Trial of mindfulness coaching to support anxiety management"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "ServiceRequest/pcoMindfulnessSupportProgram"
+      }
+    }
+  ]
+}

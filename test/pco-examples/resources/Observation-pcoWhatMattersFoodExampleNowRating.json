@@ -1,0 +1,43 @@
+{
+  "resourceType" : "Observation",
+  "id" : "pcoWhatMattersFoodExampleNowRating",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/pco/StructureDefinition/pco-what-matters-assessment"]
+  },
+  "text" : {
+    "status" : "generated",
+    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoWhatMattersFoodExampleNowRating</b></p><a name=\"pcoWhatMattersFoodExampleNowRating\"> </a><a name=\"hcpcoWhatMattersFoodExampleNowRating\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-what-matters-assessment.html\">What Matters Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary what-matters}\">What Matters</span>, <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary now-rating}\">Now Rating</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5\u00a0(use:\u00a0official))</a></p><p><b>effective</b>: 2025-02-14 15:10:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5\u00a0(use:\u00a0official))</a></p><p><b>value</b>: 2</p><p><b>derivedFrom</b>: <a href=\"Observation-pcoWhatMattersFoodExample.html\">Observation Food &amp; Drink</a></p></div>"
+  },
+  "status" : "final",
+  "category" : [{
+    "coding" : [{
+      "system" : "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary",
+      "code" : "what-matters",
+      "display" : "What Matters"
+    }]
+  },
+  {
+    "coding" : [{
+      "system" : "http://terminology.hl7.org/CodeSystem/observation-category",
+      "code" : "survey"
+    }]
+  }],
+  "code" : {
+    "coding" : [{
+      "system" : "http://hl7.org/fhir/us/pco/CodeSystem/what-matters-concepts-temporary",
+      "code" : "now-rating",
+      "display" : "Now Rating"
+    }]
+  },
+  "subject" : {
+    "reference" : "Patient/pcoPatientJones"
+  },
+  "effectiveDateTime" : "2025-02-14T15:10:00Z",
+  "performer" : [{
+    "reference" : "Patient/pcoPatientJones"
+  }],
+  "valueInteger" : 2,
+  "derivedFrom" : [{
+    "reference" : "Observation/pcoWhatMattersFoodExample"
+  }]
+}

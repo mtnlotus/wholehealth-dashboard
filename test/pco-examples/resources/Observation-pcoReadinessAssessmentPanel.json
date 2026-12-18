@@ -1,0 +1,41 @@
+{
+  "resourceType" : "Observation",
+  "id" : "pcoReadinessAssessmentPanel",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment"]
+  },
+  "text" : {
+    "status" : "generated",
+    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Observation pcoReadinessAssessmentPanel</b></p><a name=\"pcoReadinessAssessmentPanel\"> </a><a name=\"hcpcoReadinessAssessmentPanel\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-pco-readiness-assessment.html\">Readiness Assessment</a></p></div><p><b>status</b>: Final</p><p><b>category</b>: <span title=\"Codes:{http://terminology.hl7.org/CodeSystem/observation-category survey}\">Survey</span></p><p><b>code</b>: <span title=\"Codes:{http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary readiness-assessment}\">Readiness assessment</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5\u00a0(use:\u00a0official))</a></p><p><b>focus</b>: <a href=\"Goal-pcoGoalSocialConnectionsWithGAS.html\">Goal: extension = ,,,,; lifecycleStatus = active; achievementStatus = In Progress; category = What Matters,Social and role functioning goal domain; description = I want to practice being present when interacting with family and friends in an uplifting way at least 3x monthly.; start[x] = 2025-02-15</a></p><p><b>effective</b>: 2024-04-10 15:05:00+0000</p><p><b>performer</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5\u00a0(use:\u00a0official))</a></p><p><b>hasMember</b>: </p><ul><li><a href=\"Observation-pcoReadinessAssessmentImportance.html\">Observation Importance of change</a></li><li><a href=\"Observation-pcoReadinessAssessmentConfidence.html\">Observation Confidence to change</a></li></ul></div>"
+  },
+  "status" : "final",
+  "category" : [{
+    "coding" : [{
+      "system" : "http://terminology.hl7.org/CodeSystem/observation-category",
+      "code" : "survey"
+    }]
+  }],
+  "code" : {
+    "coding" : [{
+      "system" : "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary",
+      "code" : "readiness-assessment",
+      "display" : "Readiness assessment"
+    }]
+  },
+  "subject" : {
+    "reference" : "Patient/pcoPatientJones"
+  },
+  "focus" : [{
+    "reference" : "Goal/pcoGoalSocialConnectionsWithGAS"
+  }],
+  "effectiveDateTime" : "2024-04-10T15:05:00Z",
+  "performer" : [{
+    "reference" : "Patient/pcoPatientJones"
+  }],
+  "hasMember" : [{
+    "reference" : "Observation/pcoReadinessAssessmentImportance"
+  },
+  {
+    "reference" : "Observation/pcoReadinessAssessmentConfidence"
+  }]
+}

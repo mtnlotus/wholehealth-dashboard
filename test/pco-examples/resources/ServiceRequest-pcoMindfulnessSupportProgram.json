@@ -1,0 +1,40 @@
+{
+  "resourceType" : "ServiceRequest",
+  "id" : "pcoMindfulnessSupportProgram",
+  "meta" : {
+    "profile" : ["http://hl7.org/fhir/us/core/StructureDefinition/us-core-servicerequest"]
+  },
+  "text" : {
+    "status" : "generated",
+    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: ServiceRequest pcoMindfulnessSupportProgram</b></p><a name=\"pcoMindfulnessSupportProgram\"> </a><a name=\"hcpcoMindfulnessSupportProgram\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"http://hl7.org/fhir/us/core/STU6.1/StructureDefinition-us-core-servicerequest.html\">US Core ServiceRequest Profile</a></p></div><p><b>status</b>: Active</p><p><b>intent</b>: Plan</p><p><b>code</b>: <span title=\"Codes:{http://snomed.info/sct 1259023009}\">Mindfulness Based Stress Reduction program (regime/therapy)</span></p><p><b>subject</b>: <a href=\"Patient-pcoPatientJones.html\">Dorothy Jones  Female, DoB: 1975-05-25 ( http://example.org#ee8d4ac0-545c-4501-8d7e-646bfbda1db5\u00a0(use:\u00a0official))</a></p><p><b>occurrence</b>: Once</p><p><b>authoredOn</b>: 2025-02-15</p><p><b>requester</b>: <a href=\"Practitioner-pcoPractitionerAnderson.html\">John Anderson, MD (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</a></p><p><b>note</b>: </p><blockquote><div><p>Trial of mindfulness coaching to support anxiety management</p>\n</div></blockquote></div>"
+  },
+  "status" : "active",
+  "intent" : "plan",
+  "code" : {
+    "coding" : [{
+      "system" : "http://snomed.info/sct",
+      "code" : "1259023009",
+      "display" : "Mindfulness Based Stress Reduction program (regime/therapy)"
+    }]
+  },
+  "subject" : {
+    "reference" : "Patient/pcoPatientJones"
+  },
+  "occurrenceTiming" : {
+    "repeat" : {
+      "boundsPeriod" : {
+        "start" : "2025-02-15",
+        "end" : "2025-06-30"
+      },
+      "frequency" : 1,
+      "periodUnit" : "wk"
+    }
+  },
+  "authoredOn" : "2025-02-15",
+  "requester" : {
+    "reference" : "Practitioner/pcoPractitionerAnderson"
+  },
+  "note" : [{
+    "text" : "Trial of mindfulness coaching to support anxiety management"
+  }]
+}
