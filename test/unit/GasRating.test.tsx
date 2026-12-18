@@ -17,15 +17,20 @@ describe("GasRating", () => {
 
   it("shows the coach rating with its LOINC answer display followed by its signed level", () => {
     render(<GasRating goal={{ ...baseGoal, gas_score: 1 }} />);
-    expect(screen.getByText("Goal attainment")).toBeTruthy();
-    expect(screen.getByLabelText("Coach rating: Better than expected (+1)")).toBeTruthy();
-    expect(screen.queryByText("Veteran")).toBeNull();
+    expect(screen.getAllByText("Attainment rating")).toHaveLength(1);
+    expect(
+      screen.getByLabelText("Attainment rating by Coach: Better than expected (+1)"),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText(/by Veteran/)).toBeNull();
   });
 
-  it("shows coach and Veteran ratings side by side", () => {
+  it("shows coach and Veteran ratings on separate lines, each labeled", () => {
     render(<GasRating goal={{ ...baseGoal, gas_score: 0, gas_patient_score: -2 }} />);
-    expect(screen.getByLabelText("Coach rating: Expected outcome (0)")).toBeTruthy();
-    expect(screen.getByLabelText("Veteran rating: Much less than expected (-2)")).toBeTruthy();
+    expect(screen.getAllByText("Attainment rating")).toHaveLength(2);
+    expect(screen.getByLabelText("Attainment rating by Coach: Expected outcome (0)")).toBeTruthy();
+    expect(
+      screen.getByLabelText("Attainment rating by Veteran: Much less than expected (-2)"),
+    ).toBeTruthy();
   });
 
   it("says when each rating was recorded", () => {
@@ -41,14 +46,18 @@ describe("GasRating", () => {
       />,
     );
     expect(
-      screen.getByLabelText("Coach rating: Better than expected (+1) on Apr 14, 2026"),
+      screen.getByLabelText(
+        "Attainment rating by Coach: Better than expected (+1) on Apr 14, 2026",
+      ),
     ).toBeTruthy();
     expect(screen.getByText("on Jun 26, 2025")).toBeTruthy();
   });
 
   it("shows a Veteran-only rating", () => {
     render(<GasRating goal={{ ...baseGoal, gas_patient_score: 2 }} />);
-    expect(screen.getByLabelText("Veteran rating: Much better than expected (+2)")).toBeTruthy();
-    expect(screen.queryByText("Coach")).toBeNull();
+    expect(
+      screen.getByLabelText("Attainment rating by Veteran: Much better than expected (+2)"),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText(/by Coach/)).toBeNull();
   });
 });

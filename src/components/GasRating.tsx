@@ -42,27 +42,31 @@ function formatDate(date: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+/** One rating on its own line: "Attainment rating by Coach ▮▮▮▮▮ Better than expected (+1) on …". */
 function GasScore({ rater, score, date }: { rater: string; score: number; date?: string }) {
   const display = GAS_LEVELS[score]?.display;
   const text = display ? `${display} (${signed(score)})` : signed(score);
   const on = date ? `on ${formatDate(date)}` : undefined;
+  const label = `Attainment rating by ${rater}`;
   return (
-    <span
-      style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
-      aria-label={`${rater} rating: ${text}${on ? ` ${on}` : ""}`}
+    <div
+      style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}
+      aria-label={`${label}: ${text}${on ? ` ${on}` : ""}`}
     >
-      <span style={{ flexShrink: 0 }}>{rater}</span>
+      <span style={{ flexShrink: 0 }}>
+        <span style={{ fontWeight: 600 }}>Attainment rating</span> by {rater}
+      </span>
       <GasScale score={score} />
       <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{text}</span>
       {on && <span style={{ whiteSpace: "nowrap" }}>{on}</span>}
-    </span>
+    </div>
   );
 }
 
 /**
  * The goal's most recent Goal Attainment Scaling (GAS) ratings: the coach's and, when FHIR data
- * supplies one, the Veteran's, each with the date it was recorded when known. Renders nothing
- * when the goal has not been rated.
+ * supplies one, the Veteran's, each on its own line with the date it was recorded when known.
+ * Renders nothing when the goal has not been rated.
  */
 export function GasRating({ goal }: { goal: Goal }) {
   const { gas_score: coach, gas_patient_score: veteran } = goal;
@@ -72,17 +76,14 @@ export function GasRating({ goal }: { goal: Goal }) {
     <div
       style={{
         display: "flex",
-        alignItems: "center",
-        columnGap: "1rem",
-        rowGap: "0.25rem",
+        flexDirection: "column",
+        gap: "0.25rem",
         fontSize: 12,
         color: "var(--color-text-muted)",
-        flexWrap: "wrap",
         marginLeft: "1.5rem",
         marginTop: "0.3rem",
       }}
     >
-      <span style={{ fontWeight: 600, flexShrink: 0 }}>Goal attainment</span>
       {coach !== undefined && <GasScore rater="Coach" score={coach} date={goal.gas_date} />}
       {veteran !== undefined && (
         <GasScore rater="Veteran" score={veteran} date={goal.gas_patient_date} />
