@@ -6,7 +6,8 @@ Whole Health Dashbard is a [SMART on FHIR](https://build.fhir.org/ig/HL7/smart-a
 Coaches and other care team members, embedded in EHR systems such as Epic or Oracle Health
 Millennium. It turns a coach's progress notes into a **Personal Health Plan (PHP)** conforming to the 
 [Person-Centered Outcomes (PCO) FHIR IG](https://build.fhir.org/ig/HL7/pco-ig) and lets a patient
-leave with a verifiable [SMART Health Card](https://build.fhir.org/ig/HL7/smart-health-cards-and-links). 
+leave with a verifiable [SMART Health Card](https://build.fhir.org/ig/HL7/smart-health-cards-and-links),
+or download the plan as a FHIR Bundle for another health app or EHR.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for what's built and what's not.
 
@@ -33,6 +34,12 @@ pnpm dev
 Open `http://localhost:5173/dev` for the standalone developer view, which runs the full pipeline
 (sample FHIR bundle or uploaded notes → PHP → SMART Health Card) without a live EHR connection or
 any SMART launch parameters.
+
+Without an EHR launch there is no token for `shc-services`, so to generate a SMART Health Card
+from `/dev`, run `shc-services` locally with `pnpm dev:noauth` (token checks off, refused outside
+`NODE_ENV=development`) and point `VITE_SHC_CREATE_URL` at it (`http://localhost:3000`). Only the
+dev server sends tokenless requests; production builds require an EHR session. The FHIR Bundle
+option of **Share Health Plan** needs no service at all.
 
 A loaded FHIR bundle may hold coaching notes (`DocumentReference` + `Binary`), Personal Health Plan
 resources (`Patient`, `Goal`, `Observation`, and `ServiceRequest`s with `pertainsToGoal`), or
@@ -119,7 +126,7 @@ src/
 │   ├── dashboard/                  # Tab shell + the six dashboard tabs
 │   ├── notes/                       # Clinical note upload / sample bundle loading
 │   ├── php/                          # Personal Health Plan summary rendering
-│   └── sharing/                       # SMART Health Card selection + display
+│   └── sharing/                       # Share Health Plan: SMART Health Card or FHIR Bundle
 ├── hooks/                          # React Query hooks over the FHIR client (Patient, Goal, …)
 ├── services/                        # HTTP clients for shc-services and the PDF function
 ├── store/appStore.ts                # Zustand store — launch mode, SMART client, loaded PHP data

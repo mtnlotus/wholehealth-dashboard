@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
 import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
-import { SHCSelectionModal } from "../sharing/SHCSelectionModal";
+import { SharePlanModal } from "../sharing/SharePlanModal";
 import { useAppStore } from "../../store/appStore";
 
 function formatGoalDate(d: string | undefined): string {
@@ -215,7 +215,7 @@ export function PhpTab() {
       {/* Header row */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "0.25rem" }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Personal Health Plan</h2>
-        {fhirBundle && <SHCSelectionModal fhirBundle={fhirBundle} />}
+        {fhirBundle && <SharePlanModal fhirBundle={fhirBundle} />}
       </div>
 
       {/* MAP */}

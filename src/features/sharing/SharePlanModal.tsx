@@ -1,14 +1,14 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { useEffect, useRef, useState } from "react";
 import { QRCodeDisplay } from "../../components/QRCodeDisplay";
-import { IssuerNotTrustedError, type CreateSHCResponse } from "../../services/shcClient";
 import { useCreateSHC } from "../../hooks/useCreateSHC";
+import { downloadBundle, toShareableBundle } from "../../lib/fhirExport";
+import { type CreateSHCResponse, IssuerNotTrustedError } from "../../services/shcClient";
 
 // ─── FHIR code constants (must match fhir-builder.ts) ────────────────────────
 const SNOMED_SYSTEM = "http://snomed.info/sct";
 const WMM_CODE = "247751003"; // Mission/Aspiration/Purpose (What Matters Most)
-const WBS_SYSTEM =
-  "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
+const WBS_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
 const PCO_READINESS_PROFILE =
   "http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment";
 
@@ -40,7 +40,7 @@ const SECTIONS: SectionDef[] = [
   {
     key: "goals",
     label: "Whole Health Goals",
-    description: "Long-term goals and desired outcomes",
+    description: "Long-term goals, attainment ratings and outcome measures",
   },
   {
     key: "actionSteps",
@@ -50,7 +50,7 @@ const SECTIONS: SectionDef[] = [
   {
     key: "readiness",
     label: "Importance & Confidence",
-    description: "Readiness ruler ratings for each goal",
+    description: "Readiness ruler ratings for each goal (included with goals)",
   },
 ];
 
@@ -73,10 +73,7 @@ const ALL_SELECTED: SectionSelections = {
 };
 
 // ─── Bundle filter ────────────────────────────────────────────────────────────
-function filterBundle(
-  bundle: fhirR4.Bundle,
-  sel: SectionSelections,
-): fhirR4.Bundle {
+function filterBundle(bundle: fhirR4.Bundle, sel: SectionSelections): fhirR4.Bundle {
   const keep = (entry: fhirR4.BundleEntry): boolean => {
     const r = entry.resource;
     if (!r) return false;
@@ -102,10 +99,10 @@ function filterBundle(
         const isWbs = obs.code?.coding?.some((c) => c.system === WBS_SYSTEM);
         if (isWbs) return sel.wbs;
 
-        const isReadiness = obs.meta?.profile?.some((p) =>
-          p.includes(PCO_READINESS_PROFILE),
-        );
-        if (isReadiness) return sel.readiness;
+        const isReadiness = obs.meta?.profile?.some((p) => p.includes(PCO_READINESS_PROFILE));
+        // Readiness, GAS and PROM scores are about a goal: shared only with the goals
+        if (isReadiness) return sel.readiness && sel.goals;
+        if ((obs.focus ?? []).length > 0) return sel.goals;
 
         // Unknown observation — include
         return true;
@@ -133,6 +130,83 @@ function downloadSHC(verifiableCredential: string[]): void {
   a.download = "health-card.smart-health-card";
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ─── Share formats ────────────────────────────────────────────────────────────
+type ShareFormat = "shc" | "fhir";
+
+const FORMATS: { key: ShareFormat; label: string; description: string }[] = [
+  {
+    key: "shc",
+    label: "SMART Health Card",
+    description: "Signed, verifiable card: scan the QR code or download a .smart-health-card file",
+  },
+  {
+    key: "fhir",
+    label: "FHIR Bundle",
+    description: "Download the plan as FHIR R4 JSON, for import into another health app or EHR",
+  },
+];
+
+function FormatPicker({
+  value,
+  onChange,
+}: {
+  value: ShareFormat;
+  onChange: (format: ShareFormat) => void;
+}) {
+  return (
+    <fieldset style={{ border: "none", margin: 0, padding: "0.75rem 0 0.25rem" }}>
+      <legend
+        style={{
+          padding: 0,
+          marginBottom: "0.5rem",
+          fontSize: 11,
+          fontWeight: 700,
+          letterSpacing: "0.07em",
+          textTransform: "uppercase",
+          color: "var(--color-text-muted)",
+        }}
+      >
+        Format
+      </legend>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+        {FORMATS.map((f) => {
+          const selected = f.key === value;
+          return (
+            <label
+              key={f.key}
+              style={{
+                display: "flex",
+                gap: "0.5rem",
+                alignItems: "flex-start",
+                padding: "0.625rem 0.75rem",
+                borderRadius: "var(--radius-md)",
+                border: `1px solid ${selected ? "var(--color-active-badge)" : "var(--color-border)"}`,
+                background: selected ? "var(--color-bg-highlight)" : "var(--color-bg-card)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="radio"
+                name="share-format"
+                value={f.key}
+                checked={selected}
+                onChange={() => onChange(f.key)}
+                style={{ marginTop: 3, accentColor: "var(--color-active-badge)", flexShrink: 0 }}
+              />
+              <span>
+                <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>{f.label}</span>
+                <span style={{ display: "block", fontSize: 11, color: "var(--color-text-muted)" }}>
+                  {f.description}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
 }
 
 // ─── Checkbox row ─────────────────────────────────────────────────────────────
@@ -196,7 +270,8 @@ interface ModalProps {
   onClose: () => void;
 }
 
-function SHCModal({ fhirBundle, onClose }: ModalProps) {
+function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
+  const [format, setFormat] = useState<ShareFormat>("shc");
   const [selections, setSelections] = useState<SectionSelections>(ALL_SELECTED);
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
   const { mutate, isPending, error, reset } = useCreateSHC();
@@ -227,6 +302,12 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
     });
   }
 
+  function handleDownloadBundle() {
+    const shareable = toShareableBundle(filterBundle(fhirBundle, selections));
+    const date = (shareable.timestamp ?? "").slice(0, 10);
+    downloadBundle(shareable, `personal-health-plan-${date}.json`);
+  }
+
   const selectedCount = Object.values(selections).filter(Boolean).length;
 
   return (
@@ -251,7 +332,7 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="SMART Health Card"
+        aria-label="Share Health Plan"
         style={{
           background: "var(--color-bg-card)",
           borderRadius: "var(--radius-lg)",
@@ -276,10 +357,10 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
         >
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--color-primary)" }}>
-              SMART Health Card
+              Share Health Plan
             </h2>
             <p style={{ margin: "0.25rem 0 0", fontSize: 12, color: "var(--color-text-muted)" }}>
-              Choose which sections to include in your SMART Health Card
+              Choose a format and which sections of the plan to include
             </p>
           </div>
           <button
@@ -302,6 +383,7 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
 
         {/* Scrollable body */}
         <div style={{ overflowY: "auto", flex: 1, padding: "0 1.25rem" }}>
+          <FormatPicker value={format} onChange={setFormat} />
           <div style={{ paddingTop: "0.5rem", paddingBottom: "0.5rem" }}>
             {SECTIONS.map((def) => (
               <SectionCheckbox
@@ -314,16 +396,14 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
           </div>
 
           {/* Error */}
-          {error && (
+          {format === "shc" && error && (
             <div
               style={{
                 marginTop: "0.75rem",
                 padding: "0.75rem",
                 borderRadius: "var(--radius-md)",
-                background:
-                  error instanceof IssuerNotTrustedError ? "#fff3cd" : "#fde8e8",
-                color:
-                  error instanceof IssuerNotTrustedError ? "#856404" : "#c0392b",
+                background: error instanceof IssuerNotTrustedError ? "#fff3cd" : "#fde8e8",
+                color: error instanceof IssuerNotTrustedError ? "#856404" : "#c0392b",
                 fontSize: 13,
               }}
             >
@@ -334,7 +414,7 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
           )}
 
           {/* Result */}
-          {shcResult && (
+          {format === "shc" && shcResult && (
             <div
               style={{
                 marginTop: "1rem",
@@ -349,7 +429,14 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
             >
               {shcResult.qrNumeric ? (
                 <>
-                  <p style={{ margin: 0, fontSize: 13, color: "var(--color-text-muted)", textAlign: "center" }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 13,
+                      color: "var(--color-text-muted)",
+                      textAlign: "center",
+                    }}
+                  >
                     Scan this QR code with a SMART Health Card reader
                   </p>
                   <QRCodeDisplay value={shcResult.qrNumeric} />
@@ -368,8 +455,8 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
                     boxSizing: "border-box",
                   }}
                 >
-                  This health plan is too large for a single QR code. Use{" "}
-                  <strong>Download</strong> to save the file.
+                  This health plan is too large for a single QR code. Use <strong>Download</strong>{" "}
+                  to save the file.
                 </p>
               )}
               <button
@@ -425,25 +512,45 @@ function SHCModal({ fhirBundle, onClose }: ModalProps) {
             >
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={isPending}
-              style={{
-                padding: "0.5rem 1.25rem",
-                borderRadius: "var(--radius-md)",
-                border: "none",
-                background: isPending ? "#6aab78" : "var(--color-active-badge)",
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: isPending ? "wait" : "pointer",
-                fontFamily: "inherit",
-                transition: "background 0.15s",
-              }}
-            >
-              {isPending ? "Generating…" : shcResult ? "Regenerate" : "Generate"}
-            </button>
+            {format === "fhir" ? (
+              <button
+                type="button"
+                onClick={handleDownloadBundle}
+                style={{
+                  padding: "0.5rem 1.25rem",
+                  borderRadius: "var(--radius-md)",
+                  border: "none",
+                  background: "var(--color-active-badge)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                }}
+              >
+                ⬇ Download FHIR Bundle
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={isPending}
+                style={{
+                  padding: "0.5rem 1.25rem",
+                  borderRadius: "var(--radius-md)",
+                  border: "none",
+                  background: isPending ? "#6aab78" : "var(--color-active-badge)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: isPending ? "wait" : "pointer",
+                  fontFamily: "inherit",
+                  transition: "background 0.15s",
+                }}
+              >
+                {isPending ? "Generating…" : shcResult ? "Regenerate" : "Generate"}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -456,7 +563,8 @@ interface Props {
   fhirBundle: fhirR4.Bundle;
 }
 
-export function SHCSelectionModal({ fhirBundle }: Props) {
+/** "Share Health Plan" button and dialog: share the plan as a SMART Health Card or FHIR Bundle. */
+export function SharePlanModal({ fhirBundle }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -480,13 +588,13 @@ export function SHCSelectionModal({ fhirBundle }: Props) {
           whiteSpace: "nowrap",
         }}
       >
-        <span style={{ fontSize: 15 }}>🏥</span>
-        SMART Health Card
+        <span style={{ fontSize: 15 }} aria-hidden="true">
+          ⇪
+        </span>
+        Share Health Plan
       </button>
 
-      {open && (
-        <SHCModal fhirBundle={fhirBundle} onClose={() => setOpen(false)} />
-      )}
+      {open && <SharePlanDialog fhirBundle={fhirBundle} onClose={() => setOpen(false)} />}
     </>
   );
 }

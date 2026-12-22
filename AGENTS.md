@@ -58,7 +58,8 @@ src/
 │   │                                 # PHP, WBS, Assessments, Records, Inventory)
 │   ├── notes/                       # DocumentReference upload / sample bundle loading
 │   ├── php/                          # PHP summary + goal list + WBS display
-│   └── sharing/                       # SHC selection modal + SMART Health Card panel
+│   └── sharing/                       # Share Health Plan dialog (SMART Health Card or FHIR
+│                                       # Bundle download) + SMART Health Card panel
 ├── hooks/                          # React Query hooks per FHIR resource (usePatient,
 │                                    # useGoals, useConditions, useMedications, ...)
 ├── services/                        # shcClient.ts (calls shc-services), pdfClient.ts (calls
