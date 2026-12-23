@@ -1,5 +1,5 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeDisplay } from "../../components/QRCodeDisplay";
 import { useCreateSHC } from "../../hooks/useCreateSHC";
 import { downloadBundle, toShareableBundle } from "../../lib/fhirExport";
@@ -27,6 +27,16 @@ function downloadSHC(verifiableCredential: string[]): void {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+const GROUP_LEGEND_STYLE: CSSProperties = {
+  padding: 0,
+  marginBottom: "0.25rem",
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: "0.07em",
+  textTransform: "uppercase",
+  color: "var(--color-text-muted)",
+};
 
 // ─── Share formats ────────────────────────────────────────────────────────────
 type ShareFormat = "shc" | "fhir";
@@ -171,15 +181,17 @@ interface ModalProps {
 }
 
 function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }: ModalProps) {
-  const fhirBundle = useMemo(
+  const { bundle: fhirBundle, ehrEntries } = useMemo(
     () => withEhrResources(planBundle, ehrResources),
     [planBundle, ehrResources],
   );
   // Offer only the sections the plan has data for
   const sections = useMemo(() => {
-    const available = sectionsWithData(fhirBundle);
+    const available = sectionsWithData(fhirBundle, ehrEntries);
     return SECTIONS.filter((def) => available.has(def.key));
-  }, [fhirBundle]);
+  }, [fhirBundle, ehrEntries]);
+  const planSections = sections.filter((def) => def.group === "plan");
+  const ehrSections = sections.filter((def) => def.group === "ehr");
   const [format, setFormat] = useState<ShareFormat>("shc");
   const [selections, setSelections] = useState<SectionSelections>(ALL_SELECTED);
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
@@ -205,17 +217,27 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
   }
 
   function handleGenerate() {
-    const filtered = filterBundle(fhirBundle, selections);
+    const filtered = filterBundle(fhirBundle, selections, ehrEntries);
     mutate(filtered, {
       onSuccess: (result) => setShcResult(result),
     });
   }
 
   function handleDownloadBundle() {
-    const shareable = toShareableBundle(filterBundle(fhirBundle, selections));
+    const shareable = toShareableBundle(filterBundle(fhirBundle, selections, ehrEntries));
     const date = (shareable.timestamp ?? "").slice(0, 10);
     downloadBundle(shareable, `personal-health-plan-${date}.json`);
   }
+
+  const renderSection = (def: SectionDef) => (
+    <SectionCheckbox
+      key={def.key}
+      def={def}
+      checked={isShared(selections, def)}
+      disabled={!!def.required || (!!def.requires && !selections[def.requires])}
+      onChange={(v) => toggle(def.key, v)}
+    />
+  );
 
   const selectedCount = sections.filter((def) => isShared(selections, def)).length;
 
@@ -294,16 +316,14 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
         <div style={{ overflowY: "auto", flex: 1, padding: "0 1.25rem" }}>
           <FormatPicker value={format} onChange={setFormat} />
           <div style={{ paddingTop: "0.5rem", paddingBottom: "0.5rem" }}>
-            {sections.map((def) => (
-              <SectionCheckbox
-                key={def.key}
-                def={def}
-                checked={isShared(selections, def)}
-                disabled={!!def.required || (!!def.requires && !selections[def.requires])}
-                onChange={(v) => toggle(def.key, v)}
-              />
-            ))}
+            {planSections.map(renderSection)}
           </div>
+          {ehrSections.length > 0 && (
+            <fieldset style={{ border: "none", margin: 0, padding: "0.5rem 0" }}>
+              <legend style={GROUP_LEGEND_STYLE}>EHR Data</legend>
+              {ehrSections.map(renderSection)}
+            </fieldset>
+          )}
 
           {/* Error */}
           {format === "shc" && error && (

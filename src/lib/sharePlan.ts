@@ -13,14 +13,19 @@ export interface SectionSelections {
   readiness: boolean;
   outcomes: boolean;
   barriers: boolean;
+  ehrGoals: boolean;
   conditions: boolean;
   medications: boolean;
 }
+
+/** Plan sections come from the coach's plan; EHR sections from the patient's health record. */
+export type SectionGroup = "plan" | "ehr";
 
 export interface SectionDef {
   key: keyof SectionSelections;
   label: string;
   description: string;
+  group: SectionGroup;
   required?: boolean;
   /** Shared only when this other section is too, e.g. readiness needs the goals. */
   requires?: keyof SectionSelections;
@@ -31,61 +36,78 @@ export const SECTIONS: SectionDef[] = [
     key: "patient",
     label: "Patient Information",
     description: "Name, date of birth, and identifiers",
+    group: "plan",
     required: true,
   },
   {
     key: "map",
     label: "Mission, Aspiration & Purpose (MAP)",
     description: "What matters most — your personal why statement",
+    group: "plan",
   },
   {
     key: "wbs",
     label: "Well-Being Signs",
     description: "VA Whole Health well-being assessment scores",
+    group: "plan",
   },
   {
     key: "whatMatters",
     label: "What Matters Assessments",
     description: "Ratings and reasons for the areas of life that matter most",
+    group: "plan",
   },
   {
     key: "goals",
-    label: "Whole Health Goals",
-    description: "Long-term goals and desired outcomes",
+    label: "PCO Goals",
+    description: "Person-centered goals and desired outcomes",
+    group: "plan",
   },
   {
     key: "actionSteps",
     label: "Action Steps",
     description: "Short-term commitments and next steps",
+    group: "plan",
   },
   {
     key: "readiness",
     label: "Readiness Assessments",
-    description: "Importance and confidence ratings for each goal (shared with goals)",
+    description: "Importance and confidence ratings for each goal (shared with PCO goals)",
+    group: "plan",
     requires: "goals",
   },
   {
     key: "outcomes",
     label: "Outcome Assessments",
     description:
-      "Goal attainment (GAS) and patient-reported outcome (PROM) scores (shared with goals)",
+      "Goal attainment (GAS) and patient-reported outcome (PROM) scores (shared with PCO goals)",
+    group: "plan",
     requires: "goals",
   },
   {
     key: "barriers",
     label: "Goal Barriers",
-    description: "Obstacles to reaching each goal (shared with goals)",
+    description: "Obstacles to reaching each goal (shared with PCO goals)",
+    group: "plan",
     requires: "goals",
+  },
+  {
+    key: "ehrGoals",
+    label: "EHR Goals",
+    description: "All goals in the patient's health record",
+    group: "ehr",
   },
   {
     key: "conditions",
     label: "Health Conditions",
     description: "Problems and diagnoses",
+    group: "ehr",
   },
   {
     key: "medications",
     label: "Medications",
     description: "Medication requests and prescriptions",
+    group: "ehr",
   },
 ];
 
@@ -99,6 +121,7 @@ export const ALL_SELECTED: SectionSelections = {
   readiness: true,
   outcomes: true,
   barriers: true,
+  ehrGoals: true,
   conditions: true,
   medications: true,
 };
@@ -120,8 +143,15 @@ const WHY_STATEMENT_SYSTEM = "http://mtnlotus.com/fhir/mlw/CodeSystem/reflection
 const WHY_STATEMENT_CODE = "visionForHealth";
 const READINESS_SYSTEM =
   "http://hl7.org/fhir/us/pco/CodeSystem/readiness-assessment-concepts-temporary";
+// PCO category for What Matters assessments (temporary code pending official assignment)
+const PCO_CONCEPTS_SYSTEM = "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary";
 const WHAT_MATTERS_CATEGORY = "what-matters";
 const BARRIER_CODE = "811791000000103"; // Identifying barriers to goal achievement
+// Categories in the PCO concepts CodeSystem that mark a person-centered goal
+const PCO_GOAL_CATEGORIES = new Set(["person-centered", "what-matters", "wellbeing"]);
+const PCO_GOAL_PROFILES = ["pco-goal-profile", "pco-gas-goal-profile", "pco-prom-goal-profile"];
+// coach-notes tags each Goal it builds as long-term or short-term with this system
+const GOAL_TYPE_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/goal-type";
 // GAS follow-up (practitioner, patient) and baseline scores
 const GAS_CODES = new Set([
   GAS_FOLLOWUP_CODES.practitioner.code,
@@ -138,7 +168,7 @@ export type ObservationKind =
   | "barrier"
   | "other";
 
-const hasProfile = (r: fhirR4.Observation, name: string) =>
+const hasProfile = (r: fhirR4.Observation | fhirR4.Goal, name: string) =>
   r.meta?.profile?.some((p: string) => p === `${PCO}${name}`) ?? false;
 
 const codings = (obs: fhirR4.Observation) => obs.code?.coding ?? [];
@@ -180,11 +210,49 @@ export function observationKind(obs: fhirR4.Observation): ObservationKind {
   }
   if (
     hasProfile(obs, "pco-what-matters-assessment") ||
-    obs.category?.some((cat) => cat.coding?.some((c) => c.code === WHAT_MATTERS_CATEGORY))
+    obs.category?.some((cat) =>
+      cat.coding?.some((c) => c.system === PCO_CONCEPTS_SYSTEM && c.code === WHAT_MATTERS_CATEGORY),
+    )
   ) {
     return "whatMatters";
   }
   return "other";
+}
+
+// ─── Goals and EHR records ────────────────────────────────────────────────────
+
+/**
+ * Whether a Goal is a Person-Centered Outcomes goal: it claims a PCO goal profile, has a category
+ * from the PCO concepts CodeSystem (person-centered, what-matters or wellbeing), or was built by
+ * coach-notes (which tags it with a Mountain Lotus goal type).
+ */
+export function isPcoGoal(goal: fhirR4.Goal): boolean {
+  return (
+    PCO_GOAL_PROFILES.some((name) => hasProfile(goal, name)) ||
+    (goal.category ?? []).some((cat) =>
+      (cat.coding ?? []).some(
+        (c) =>
+          (c.system === PCO_CONCEPTS_SYSTEM && PCO_GOAL_CATEGORIES.has(c.code ?? "")) ||
+          c.system === GOAL_TYPE_SYSTEM,
+      ),
+    )
+  );
+}
+
+/** Whether a Goal, Condition or MedicationRequest was recorded in error; these are never shared. */
+export function isEnteredInError(r: fhirR4.Resource | undefined): boolean {
+  switch (r?.resourceType) {
+    case "Goal":
+      return (r as fhirR4.Goal).lifecycleStatus === "entered-in-error";
+    case "Condition":
+      return ((r as fhirR4.Condition).verificationStatus?.coding ?? []).some(
+        (c) => c.code === "entered-in-error",
+      );
+    case "MedicationRequest":
+      return (r as fhirR4.MedicationRequest).status === "entered-in-error";
+    default:
+      return false;
+  }
 }
 
 // ─── Bundle filter ────────────────────────────────────────────────────────────
@@ -210,78 +278,97 @@ function mapMemberRefs(entries: fhirR4.BundleEntry[]): Set<string> {
   return refs;
 }
 
-/** The section an entry belongs to, or null if it is shared whatever is selected. */
-function entrySection(
+/**
+ * The sections an entry belongs to; it is shared if any of them is. Empty if it is shared whatever
+ * is selected. A PCO goal is in PCO Goals, and in EHR Goals too when it came from the EHR query;
+ * any other Goal is an EHR goal.
+ */
+function entrySections(
   entry: fhirR4.BundleEntry,
   mapMembers: Set<string>,
-): keyof SectionSelections | null {
+  ehrEntries: Set<string>,
+): (keyof SectionSelections)[] {
   const r = entry.resource;
   switch (r?.resourceType) {
     case "Patient":
-      return "patient";
-    case "Goal":
-      return "goals";
+      return ["patient"];
+    case "Goal": {
+      if (!isPcoGoal(r as fhirR4.Goal)) return ["ehrGoals"];
+      return entry.fullUrl && ehrEntries.has(entry.fullUrl) ? ["goals", "ehrGoals"] : ["goals"];
+    }
     case "ServiceRequest":
-      return "actionSteps";
+      return ["actionSteps"];
     case "Condition":
-      return "conditions";
+      return ["conditions"];
     case "MedicationRequest":
     case "Medication":
-      return "medications";
+      return ["medications"];
     case "Observation": {
-      if (refKeys(entry).some((k) => mapMembers.has(k))) return "map";
+      if (refKeys(entry).some((k) => mapMembers.has(k))) return ["map"];
       const obs = r as fhirR4.Observation;
       switch (observationKind(obs)) {
         case "map":
-          return "map";
+          return ["map"];
         case "wbs":
-          return "wbs";
+          return ["wbs"];
         case "whatMatters":
-          return "whatMatters";
+          return ["whatMatters"];
         case "readiness":
-          return "readiness";
+          return ["readiness"];
         case "outcome":
-          return "outcomes";
+          return ["outcomes"];
         case "barrier":
-          return "barriers";
+          return ["barriers"];
         default:
-          return (obs.focus ?? []).length > 0 ? "goals" : null;
+          return (obs.focus ?? []).length > 0 ? ["goals"] : [];
       }
     }
     default:
-      return null;
+      return [];
   }
 }
 
 /** The sections a bundle has data for; the dialog offers only these. */
-export function sectionsWithData(bundle: fhirR4.Bundle): Set<keyof SectionSelections> {
+export function sectionsWithData(
+  bundle: fhirR4.Bundle,
+  ehrEntries: Set<string> = new Set(),
+): Set<keyof SectionSelections> {
   const entries = bundle.entry ?? [];
   const mapMembers = mapMemberRefs(entries);
   const found = new Set<keyof SectionSelections>(["patient"]);
   for (const e of entries) {
-    const section = entrySection(e, mapMembers);
-    if (section) found.add(section);
+    if (isEnteredInError(e.resource)) continue;
+    for (const section of entrySections(e, mapMembers, ehrEntries)) found.add(section);
   }
   return found;
 }
 
 /**
  * The plan bundle with only the selected sections. Readiness and outcome assessments and goal
- * barriers are about goals, so they are shared only with the goals; so is any other Observation
- * focused on one. The members of a Why Statement panel follow the MAP; a MedicationRequest's
- * Medication follows the medications. Anything not recognized is kept.
+ * barriers are about goals, so they are shared only with the PCO goals; so is any other
+ * Observation focused on one. The members of a Why Statement panel follow the MAP; a
+ * MedicationRequest's Medication follows the medications. Goals, Conditions and
+ * MedicationRequests entered in error are dropped. Anything not recognized is kept.
+ *
+ * `ehrEntries` holds the fullUrls of entries added from the EHR query (see withEhrResources).
  */
-export function filterBundle(bundle: fhirR4.Bundle, sel: SectionSelections): fhirR4.Bundle {
+export function filterBundle(
+  bundle: fhirR4.Bundle,
+  sel: SectionSelections,
+  ehrEntries: Set<string> = new Set(),
+): fhirR4.Bundle {
   const entries = bundle.entry ?? [];
   const mapMembers = mapMemberRefs(entries);
   const byKey = new Map(SECTIONS.map((def) => [def.key, def]));
 
   const keep = (entry: fhirR4.BundleEntry): boolean => {
-    if (!entry.resource) return false;
-    const section = entrySection(entry, mapMembers);
-    if (section === "patient" || section === null) return true;
-    const def = byKey.get(section);
-    return def ? isShared(sel, def) : true;
+    if (!entry.resource || isEnteredInError(entry.resource)) return false;
+    const sections = entrySections(entry, mapMembers, ehrEntries);
+    if (sections.length === 0 || sections.includes("patient")) return true;
+    return sections.some((key) => {
+      const def = byKey.get(key);
+      return def ? isShared(sel, def) : true;
+    });
   };
 
   return { ...bundle, entry: entries.filter(keep) };
@@ -289,20 +376,23 @@ export function filterBundle(bundle: fhirR4.Bundle, sel: SectionSelections): fhi
 
 // ─── EHR resources ────────────────────────────────────────────────────────────
 
+/** A plan bundle with EHR resources added, and the fullUrls of the entries that came from the EHR. */
+export interface ShareSource {
+  bundle: fhirR4.Bundle;
+  ehrEntries: Set<string>;
+}
+
 /**
- * The plan bundle with EHR resources (e.g. the patient's conditions and medications) added, so
+ * The plan bundle with EHR resources (the patient's goals, conditions and medications) added, so
  * they can be shared with it. Resources already in the bundle (same Type/id) are skipped. Each
  * added resource is copied: references to a Patient point at the plan's Patient, and references
  * to anything else outside the bundle keep only their display, so the bundle stays
  * self-contained. A MedicationRequest's medication, when it is a reference outside the bundle,
  * becomes a CodeableConcept with its display.
  */
-export function withEhrResources(
-  bundle: fhirR4.Bundle,
-  resources: fhirR4.Resource[],
-): fhirR4.Bundle {
+export function withEhrResources(bundle: fhirR4.Bundle, resources: fhirR4.Resource[]): ShareSource {
   const entries = bundle.entry ?? [];
-  if (resources.length === 0) return bundle;
+  if (resources.length === 0) return { bundle, ehrEntries: new Set() };
 
   const known = new Set(entries.flatMap(refKeys));
   const patientEntry = entries.find((e) => e.resource?.resourceType === "Patient");
@@ -331,7 +421,10 @@ export function withEhrResources(
       return { fullUrl: `resource:${entries.length + i}`, resource: copy as fhirR4.Resource };
     });
 
-  return { ...bundle, entry: [...entries, ...added] };
+  return {
+    bundle: { ...bundle, entry: [...entries, ...added] },
+    ehrEntries: new Set(added.map((e) => e.fullUrl)),
+  };
 }
 
 /** Point or drop references in place (see withEhrResources); prunes elements left empty. */

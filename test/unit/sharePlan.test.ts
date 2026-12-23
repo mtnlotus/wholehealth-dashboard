@@ -6,6 +6,8 @@ import {
   ALL_SELECTED,
   SECTIONS,
   filterBundle,
+  isEnteredInError,
+  isPcoGoal,
   isShared,
   observationKind,
   sectionsWithData,
@@ -35,6 +37,20 @@ describe("observationKind (PCO IG examples)", () => {
     ["pcoBarrierFreeTextValue", "barrier"],
   ])("%s → %s", (id, kind) => {
     expect(observationKind(observation(id))).toBe(kind);
+  });
+
+  it("recognizes a What Matters assessment by its PCO category without the profile", () => {
+    const obs = { ...observation("pcoWhatMattersRelationshipsExample"), meta: undefined };
+    expect(observationKind(obs)).toBe("whatMatters");
+  });
+
+  it("requires the PCO system for the what-matters category", () => {
+    const obs = {
+      ...observation("pcoWhatMattersRelationshipsExample"),
+      meta: undefined,
+      category: [{ coding: [{ system: "http://example.org/other", code: "what-matters" }] }],
+    };
+    expect(observationKind(obs)).toBe("other");
   });
 
   it("recognizes a goal barrier by its SNOMED code without the profile", () => {
@@ -132,6 +148,26 @@ describe("isShared", () => {
   });
 });
 
+const PCO_CONCEPTS = "http://hl7.org/fhir/us/pco/CodeSystem/pco-concepts-temporary";
+
+const enteredInError = {
+  coding: [
+    {
+      system: "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+      code: "entered-in-error",
+    },
+  ],
+};
+
+// An Epic-style clinical goal: no PCO profile or category
+const ehrGoal = {
+  resourceType: "Goal",
+  id: "g1",
+  lifecycleStatus: "active",
+  description: { text: "HbA1c below 7%" },
+  subject: { reference: "Patient/ehr-123" },
+} as fhirR4.Goal;
+
 const condition = {
   resourceType: "Condition",
   id: "c1",
@@ -160,25 +196,83 @@ describe("sectionsWithData", () => {
     }
     expect(found.has("outcomes")).toBe(true);
     expect(found.has("barriers")).toBe(true);
+    expect(found.has("ehrGoals")).toBe(false); // both example goals are PCO goals
     expect(found.has("conditions")).toBe(false);
     expect(found.has("medications")).toBe(false);
   });
 
-  it("finds conditions and medications once added", () => {
-    const found = sectionsWithData(withEhrResources(pco, [condition, medication]));
+  it("finds EHR goals, conditions and medications once added", () => {
+    const { bundle, ehrEntries } = withEhrResources(pco, [ehrGoal, condition, medication]);
+    const found = sectionsWithData(bundle, ehrEntries);
+    expect(found.has("ehrGoals")).toBe(true);
     expect(found.has("conditions")).toBe(true);
     expect(found.has("medications")).toBe(true);
+  });
+
+  it("ignores records entered in error", () => {
+    const { bundle, ehrEntries } = withEhrResources(pco, [
+      { ...ehrGoal, lifecycleStatus: "entered-in-error" } as fhirR4.Goal,
+      { ...condition, verificationStatus: enteredInError } as fhirR4.Condition,
+    ]);
+    const found = sectionsWithData(bundle, ehrEntries);
+    expect(found.has("ehrGoals")).toBe(false);
+    expect(found.has("conditions")).toBe(false);
+  });
+});
+
+describe("isPcoGoal", () => {
+  const goal = (extra: Partial<fhirR4.Goal>) =>
+    ({ resourceType: "Goal", lifecycleStatus: "active", ...extra }) as fhirR4.Goal;
+  const category = (system: string, code: string) => ({
+    category: [{ coding: [{ system, code }] }],
+  });
+
+  it.each([["pco-goal-profile"], ["pco-gas-goal-profile"], ["pco-prom-goal-profile"]])(
+    "accepts the %s profile",
+    (name) => {
+      const profile = [`http://hl7.org/fhir/us/pco/StructureDefinition/${name}`];
+      expect(isPcoGoal(goal({ meta: { profile } }))).toBe(true);
+    },
+  );
+
+  it.each([["person-centered"], ["what-matters"], ["wellbeing"]])(
+    "accepts the PCO %s category",
+    (code) => {
+      expect(isPcoGoal(goal(category(PCO_CONCEPTS, code)))).toBe(true);
+    },
+  );
+
+  it("accepts a coach-notes goal by its goal type", () => {
+    const system = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/goal-type";
+    expect(isPcoGoal(goal(category(system, "long-term")))).toBe(true);
+  });
+
+  it("rejects other goals", () => {
+    expect(isPcoGoal(ehrGoal)).toBe(false);
+    expect(isPcoGoal(goal(category("http://example.org/other", "what-matters")))).toBe(false);
+    expect(isPcoGoal(goal(category(PCO_CONCEPTS, "mobility")))).toBe(false);
+  });
+});
+
+describe("isEnteredInError", () => {
+  it("checks each type's status", () => {
+    expect(isEnteredInError({ ...ehrGoal, lifecycleStatus: "entered-in-error" })).toBe(true);
+    expect(isEnteredInError({ ...condition, verificationStatus: enteredInError })).toBe(true);
+    expect(isEnteredInError({ ...medication, status: "entered-in-error" })).toBe(true);
+    expect(isEnteredInError(ehrGoal)).toBe(false);
+    expect(isEnteredInError(condition)).toBe(false);
   });
 });
 
 describe("withEhrResources", () => {
-  const bundle = withEhrResources(pco, [condition, medication]);
+  const { bundle, ehrEntries } = withEhrResources(pco, [condition, medication]);
   const added = (bundle.entry ?? []).slice(pco.entry?.length ?? 0);
   const patientEntry = pco.entry?.find((e) => e.resource?.resourceType === "Patient");
 
   it("appends the resources with new fullUrls", () => {
     expect(added.map((e) => e.resource?.resourceType)).toEqual(["Condition", "MedicationRequest"]);
     expect(added[0].fullUrl).toBe(`resource:${pco.entry?.length}`);
+    expect([...ehrEntries]).toEqual(added.map((e) => e.fullUrl));
   });
 
   it("points patient references at the plan Patient and drops other outside references", () => {
@@ -196,7 +290,9 @@ describe("withEhrResources", () => {
   });
 
   it("skips resources already in the bundle", () => {
-    expect(withEhrResources(bundle, [condition]).entry).toHaveLength(bundle.entry?.length ?? 0);
+    expect(withEhrResources(bundle, [condition]).bundle.entry).toHaveLength(
+      bundle.entry?.length ?? 0,
+    );
   });
 
   it("is filtered by the conditions and medications sections", () => {
@@ -205,5 +301,47 @@ describe("withEhrResources", () => {
     expect(types({ ...ALL_SELECTED, conditions: false })).not.toContain("Condition");
     expect(types({ ...ALL_SELECTED, conditions: false })).toContain("MedicationRequest");
     expect(types({ ...ALL_SELECTED, medications: false })).not.toContain("MedicationRequest");
+  });
+});
+
+describe("filterBundle with EHR goals", () => {
+  // An EHR goal that is also a PCO goal, and one that is not
+  const pcoEhrGoal = {
+    ...ehrGoal,
+    id: "g2",
+    description: { text: "Feel connected to family" },
+    category: [{ coding: [{ system: PCO_CONCEPTS, code: "what-matters" }] }],
+  } as fhirR4.Goal;
+  const { bundle, ehrEntries } = withEhrResources(pco, [ehrGoal, pcoEhrGoal]);
+  const goalIds = (sel: typeof ALL_SELECTED) =>
+    (filterBundle(bundle, sel, ehrEntries).entry ?? [])
+      .filter((e) => e.resource?.resourceType === "Goal")
+      .map((e) => e.resource?.id);
+
+  it("shares plan goals as PCO goals and EHR goals as EHR goals", () => {
+    expect(goalIds({ ...ALL_SELECTED, ehrGoals: false })).toEqual([
+      "pcoGoalAnxietyExample",
+      "pcoGoalSocialConnectionsWithGAS",
+      "g2", // a PCO goal from the EHR is a PCO goal too
+    ]);
+    expect(goalIds({ ...ALL_SELECTED, goals: false })).toEqual(["g1", "g2"]);
+    expect(goalIds({ ...ALL_SELECTED, goals: false, ehrGoals: false })).toEqual([]);
+  });
+
+  it("treats a non-PCO goal in the plan bundle as an EHR goal", () => {
+    const plan = { ...pco, entry: [...(pco.entry ?? []), { fullUrl: "x", resource: ehrGoal }] };
+    const ids = (sel: typeof ALL_SELECTED) =>
+      (filterBundle(plan as fhirR4.Bundle, sel).entry ?? []).map((e) => e.resource?.id);
+    expect(ids({ ...ALL_SELECTED, ehrGoals: false })).not.toContain("g1");
+    expect(ids({ ...ALL_SELECTED, goals: false })).toContain("g1");
+  });
+
+  it("never shares records entered in error", () => {
+    const withErrors = withEhrResources(pco, [
+      { ...ehrGoal, lifecycleStatus: "entered-in-error" } as fhirR4.Goal,
+      { ...medication, status: "entered-in-error" } as fhirR4.MedicationRequest,
+    ]);
+    const kept = filterBundle(withErrors.bundle, ALL_SELECTED, withErrors.ehrEntries).entry ?? [];
+    expect(kept).toHaveLength(pco.entry?.length ?? 0);
   });
 });

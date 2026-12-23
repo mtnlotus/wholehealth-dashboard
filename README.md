@@ -51,12 +51,16 @@ resources, such as EHR lab orders, are ignored. If the notes name a different pa
 shows a warning banner. coach-notes' `clinical-notes/fhir/MyLotusData_JohnDoe.json`
 is a synthetic plan-resource bundle to try.
 
-**Share Health Plan** lets the coach choose which sections to include: MAP, Well-Being Signs, What
-Matters, goals, action steps, readiness and outcome (GAS / PROM) assessments, goal barriers, conditions
-and medications. Only the sections the plan has data for are offered. Readiness and outcome
-assessments and goal barriers are shared only along with the goals. In an EHR launch, conditions and medications
-are the patient's active problem list and active `MedicationRequest`s, when those scopes are
-granted.
+**Share Health Plan** lets the coach choose which sections to include. Plan sections: MAP,
+Well-Being Signs, What Matters, PCO goals, action steps, readiness and outcome (GAS / PROM)
+assessments, and goal barriers. Readiness, outcome and barrier observations are shared only along
+with the PCO goals. A Goal is a PCO goal if it claims a PCO goal profile, has a `person-centered`,
+`what-matters` or `wellbeing` category from the PCO concepts CodeSystem, or was built by
+coach-notes. Under **EHR Data**: EHR goals (every Goal from the patient's record, PCO or not, plus
+any non-PCO Goal in a loaded bundle), conditions and medications. In an EHR launch these come from
+the patient's Goals (any status), active problem list and active `MedicationRequest`s, when those
+scopes are granted. Only sections with data are offered, and Goals, Conditions and
+MedicationRequests marked `entered-in-error` are never shared.
 
 ## Scripts
 

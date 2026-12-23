@@ -6,6 +6,7 @@ import { GasRating } from "../../components/GasRating";
 import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
 import { useConditions } from "../../hooks/useConditions";
+import { useGoals } from "../../hooks/useGoals";
 import { useMedications } from "../../hooks/useMedications";
 import { useSmartClient } from "../../hooks/useSmartClient";
 import { useSmartScopes } from "../../hooks/useSmartScopes";
@@ -197,11 +198,15 @@ export function PhpTab() {
   const phpData = useAppStore((s) => s.phpData);
   const fhirBundle = useAppStore((s) => s.fhirBundle);
 
-  // In an EHR launch, the patient's active conditions and medications can be shared with the
-  // plan; in /dev they come with the loaded bundle
+  // In an EHR launch, the patient's goals (any status) and active conditions and medications can
+  // be shared with the plan; in /dev they come with the loaded bundle
   const client = useSmartClient();
   const patientId = client?.patient?.id ?? undefined;
   const { hasResourceScope } = useSmartScopes();
+  const { data: goals } = useGoals(
+    client && hasResourceScope("Goal") ? patientId : undefined,
+    false,
+  );
   const { data: conditions } = useConditions(
     client && hasResourceScope("Condition") ? patientId : undefined,
   );
@@ -209,8 +214,8 @@ export function PhpTab() {
     client && hasResourceScope("MedicationRequest") ? patientId : undefined,
   );
   const ehrResources = useMemo<fhirR4.Resource[]>(
-    () => [...(conditions ?? []), ...(medications ?? [])],
-    [conditions, medications],
+    () => [...(goals ?? []), ...(conditions ?? []), ...(medications ?? [])],
+    [goals, conditions, medications],
   );
 
   if (!phpData) {
