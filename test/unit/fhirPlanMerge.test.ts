@@ -52,7 +52,7 @@ const ofType = <T extends fhirR4.Resource>(b: fhirR4.Bundle, type: string) =>
   resources(b).filter((r) => r.resourceType === type) as T[];
 
 describe("extractPlanBundle", () => {
-  it("keeps plan resources and drops notes, binaries and EHR orders", () => {
+  it("keeps plan resources, conditions and medications; drops notes, binaries and EHR orders", () => {
     const labOrder = { resourceType: "ServiceRequest", status: "active", intent: "order" };
     const actionStep = {
       ...labOrder,
@@ -72,6 +72,8 @@ describe("extractPlanBundle", () => {
         { resource: { resourceType: "Binary", contentType: "text/plain" } },
         { resource: labOrder },
         { resource: actionStep },
+        { resource: { resourceType: "Condition", code: { text: "Anxiety" } } },
+        { resource: { resourceType: "MedicationRequest", status: "active", intent: "order" } },
       ],
     } as fhirR4.Bundle;
 
@@ -81,6 +83,8 @@ describe("extractPlanBundle", () => {
     expect(types).not.toContain("Binary");
     expect(types.filter((t) => t === "ServiceRequest")).toHaveLength(1);
     expect(types).toContain("Goal");
+    expect(types).toContain("Condition");
+    expect(types).toContain("MedicationRequest");
   });
 
   it("returns null for a notes-only bundle", () => {

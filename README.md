@@ -44,11 +44,19 @@ option of **Share Health Plan** needs no service at all.
 A loaded FHIR bundle may hold coaching notes (`DocumentReference` + `Binary`), Personal Health Plan
 resources (`Patient`, `Goal`, `Observation`, and `ServiceRequest`s with `pertainsToGoal`), or
 both. Plan resources are read with coach-notes' `bundleToPhpData`; notes are parsed and merged
-into the same plan (one Patient, goals matched by text, most recent score wins). Other resources,
-such as EHR lab orders, are ignored. If the notes name a different patient than the FHIR data
+into the same plan (one Patient, goals matched by text, most recent score wins). `Condition`s and
+`MedicationRequest`s (with their `Medication`s) are kept so they can be shared with the plan; other
+resources, such as EHR lab orders, are ignored. If the notes name a different patient than the FHIR data
 (family name, first given name or birth date), the plan keeps the FHIR patient and the dashboard
 shows a warning banner. coach-notes' `clinical-notes/fhir/MyLotusData_JohnDoe.json`
 is a synthetic plan-resource bundle to try.
+
+**Share Health Plan** lets the coach choose which sections to include: MAP, Well-Being Signs, What
+Matters, goals, action steps, readiness and outcome (GAS / PROM) assessments, goal barriers, conditions
+and medications. Only the sections the plan has data for are offered. Readiness and outcome
+assessments and goal barriers are shared only along with the goals. In an EHR launch, conditions and medications
+are the patient's active problem list and active `MedicationRequest`s, when those scopes are
+granted.
 
 ## Scripts
 

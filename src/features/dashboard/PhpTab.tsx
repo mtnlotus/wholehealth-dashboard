@@ -1,9 +1,14 @@
-import { useState } from "react";
+import type { fhirR4 } from "@smile-cdr/fhirts";
+import { useMemo, useState } from "react";
 import type { Goal } from "coach-notes";
 import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
 import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
+import { useConditions } from "../../hooks/useConditions";
+import { useMedications } from "../../hooks/useMedications";
+import { useSmartClient } from "../../hooks/useSmartClient";
+import { useSmartScopes } from "../../hooks/useSmartScopes";
 import { SharePlanModal } from "../sharing/SharePlanModal";
 import { useAppStore } from "../../store/appStore";
 
@@ -192,6 +197,22 @@ export function PhpTab() {
   const phpData = useAppStore((s) => s.phpData);
   const fhirBundle = useAppStore((s) => s.fhirBundle);
 
+  // In an EHR launch, the patient's active conditions and medications can be shared with the
+  // plan; in /dev they come with the loaded bundle
+  const client = useSmartClient();
+  const patientId = client?.patient?.id ?? undefined;
+  const { hasResourceScope } = useSmartScopes();
+  const { data: conditions } = useConditions(
+    client && hasResourceScope("Condition") ? patientId : undefined,
+  );
+  const { data: medications } = useMedications(
+    client && hasResourceScope("MedicationRequest") ? patientId : undefined,
+  );
+  const ehrResources = useMemo<fhirR4.Resource[]>(
+    () => [...(conditions ?? []), ...(medications ?? [])],
+    [conditions, medications],
+  );
+
   if (!phpData) {
     return (
       <div style={{ padding: "2rem 1.25rem" }}>
@@ -215,7 +236,7 @@ export function PhpTab() {
       {/* Header row */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "0.25rem" }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Personal Health Plan</h2>
-        {fhirBundle && <SharePlanModal fhirBundle={fhirBundle} />}
+        {fhirBundle && <SharePlanModal fhirBundle={fhirBundle} ehrResources={ehrResources} />}
       </div>
 
       {/* MAP */}

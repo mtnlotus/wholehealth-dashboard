@@ -14,14 +14,18 @@ type Resource = fhirR4.Resource & Record<string, unknown>;
 
 /**
  * Whether a resource belongs in a Personal Health Plan: the Patient, Goals, Observations
- * (MAP, Well-Being Signs, readiness, GAS, ...) and ServiceRequests tied to a goal (action steps).
- * Other resources in an EHR export, such as lab orders, are not part of the plan.
+ * (MAP, Well-Being Signs, readiness, GAS, ...), ServiceRequests tied to a goal (action steps),
+ * and the Conditions and medications the plan can be shared with. Other resources in an EHR
+ * export, such as lab orders, are not part of the plan.
  */
 export function isPlanResource(r: fhirR4.Resource | undefined): boolean {
   switch (r?.resourceType) {
     case "Patient":
     case "Goal":
     case "Observation":
+    case "Condition":
+    case "MedicationRequest":
+    case "Medication":
       return true;
     case "ServiceRequest":
       return ((r as fhirR4.ServiceRequest).extension ?? []).some((e) => e.url === PERTAINS_TO_GOAL);

@@ -1,123 +1,19 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeDisplay } from "../../components/QRCodeDisplay";
 import { useCreateSHC } from "../../hooks/useCreateSHC";
 import { downloadBundle, toShareableBundle } from "../../lib/fhirExport";
+import {
+  ALL_SELECTED,
+  SECTIONS,
+  type SectionDef,
+  type SectionSelections,
+  filterBundle,
+  isShared,
+  sectionsWithData,
+  withEhrResources,
+} from "../../lib/sharePlan";
 import { type CreateSHCResponse, IssuerNotTrustedError } from "../../services/shcClient";
-
-// ─── FHIR code constants (must match fhir-builder.ts) ────────────────────────
-const SNOMED_SYSTEM = "http://snomed.info/sct";
-const WMM_CODE = "247751003"; // Mission/Aspiration/Purpose (What Matters Most)
-const WBS_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
-const PCO_READINESS_PROFILE =
-  "http://hl7.org/fhir/us/pco/StructureDefinition/pco-readiness-assessment";
-
-// ─── Section definitions ──────────────────────────────────────────────────────
-interface SectionDef {
-  key: keyof SectionSelections;
-  label: string;
-  description: string;
-  required?: boolean;
-}
-
-const SECTIONS: SectionDef[] = [
-  {
-    key: "patient",
-    label: "Patient Information",
-    description: "Name, date of birth, and identifiers",
-    required: true,
-  },
-  {
-    key: "map",
-    label: "Mission, Aspiration & Purpose (MAP)",
-    description: "What matters most — your personal why statement",
-  },
-  {
-    key: "wbs",
-    label: "Well-Being Signs",
-    description: "VA Whole Health well-being assessment scores",
-  },
-  {
-    key: "goals",
-    label: "Whole Health Goals",
-    description: "Long-term goals, attainment ratings and outcome measures",
-  },
-  {
-    key: "actionSteps",
-    label: "Action Steps",
-    description: "Short-term commitments and next steps",
-  },
-  {
-    key: "readiness",
-    label: "Importance & Confidence",
-    description: "Readiness ruler ratings for each goal (included with goals)",
-  },
-];
-
-interface SectionSelections {
-  patient: boolean;
-  map: boolean;
-  wbs: boolean;
-  goals: boolean;
-  actionSteps: boolean;
-  readiness: boolean;
-}
-
-const ALL_SELECTED: SectionSelections = {
-  patient: true,
-  map: true,
-  wbs: true,
-  goals: true,
-  actionSteps: true,
-  readiness: true,
-};
-
-// ─── Bundle filter ────────────────────────────────────────────────────────────
-function filterBundle(bundle: fhirR4.Bundle, sel: SectionSelections): fhirR4.Bundle {
-  const keep = (entry: fhirR4.BundleEntry): boolean => {
-    const r = entry.resource;
-    if (!r) return false;
-
-    switch (r.resourceType) {
-      case "Patient":
-        return true; // always included
-
-      case "Goal":
-        return sel.goals;
-
-      case "ServiceRequest":
-        return sel.actionSteps;
-
-      case "Observation": {
-        const obs = r as fhirR4.Observation;
-
-        const isMap = obs.code?.coding?.some(
-          (c) => c.system === SNOMED_SYSTEM && c.code === WMM_CODE,
-        );
-        if (isMap) return sel.map;
-
-        const isWbs = obs.code?.coding?.some((c) => c.system === WBS_SYSTEM);
-        if (isWbs) return sel.wbs;
-
-        const isReadiness = obs.meta?.profile?.some((p) => p.includes(PCO_READINESS_PROFILE));
-        // Readiness, GAS and PROM scores are about a goal: shared only with the goals
-        if (isReadiness) return sel.readiness && sel.goals;
-        if ((obs.focus ?? []).length > 0) return sel.goals;
-
-        // Unknown observation — include
-        return true;
-      }
-
-      default:
-        return true;
-    }
-  };
-
-  return {
-    ...bundle,
-    entry: bundle.entry?.filter(keep) ?? [],
-  };
-}
 
 // ─── Download helper ──────────────────────────────────────────────────────────
 function downloadSHC(verifiableCredential: string[]): void {
@@ -213,10 +109,12 @@ function FormatPicker({
 function SectionCheckbox({
   def,
   checked,
+  disabled,
   onChange,
 }: {
   def: SectionDef;
   checked: boolean;
+  disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
@@ -227,14 +125,15 @@ function SectionCheckbox({
         gap: "0.75rem",
         padding: "0.625rem 0",
         borderBottom: "1px solid var(--color-border-light)",
-        cursor: def.required ? "default" : "pointer",
+        cursor: disabled ? "default" : "pointer",
+        opacity: disabled && !def.required ? 0.55 : 1,
         userSelect: "none",
       }}
     >
       <input
         type="checkbox"
         checked={checked}
-        disabled={def.required}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         style={{ marginTop: 3, accentColor: "var(--color-active-badge)", flexShrink: 0 }}
       />
@@ -267,10 +166,20 @@ function SectionCheckbox({
 // ─── Modal ────────────────────────────────────────────────────────────────────
 interface ModalProps {
   fhirBundle: fhirR4.Bundle;
+  ehrResources?: fhirR4.Resource[];
   onClose: () => void;
 }
 
-function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
+function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }: ModalProps) {
+  const fhirBundle = useMemo(
+    () => withEhrResources(planBundle, ehrResources),
+    [planBundle, ehrResources],
+  );
+  // Offer only the sections the plan has data for
+  const sections = useMemo(() => {
+    const available = sectionsWithData(fhirBundle);
+    return SECTIONS.filter((def) => available.has(def.key));
+  }, [fhirBundle]);
   const [format, setFormat] = useState<ShareFormat>("shc");
   const [selections, setSelections] = useState<SectionSelections>(ALL_SELECTED);
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
@@ -308,7 +217,7 @@ function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
     downloadBundle(shareable, `personal-health-plan-${date}.json`);
   }
 
-  const selectedCount = Object.values(selections).filter(Boolean).length;
+  const selectedCount = sections.filter((def) => isShared(selections, def)).length;
 
   return (
     // Backdrop
@@ -385,11 +294,12 @@ function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
         <div style={{ overflowY: "auto", flex: 1, padding: "0 1.25rem" }}>
           <FormatPicker value={format} onChange={setFormat} />
           <div style={{ paddingTop: "0.5rem", paddingBottom: "0.5rem" }}>
-            {SECTIONS.map((def) => (
+            {sections.map((def) => (
               <SectionCheckbox
                 key={def.key}
                 def={def}
-                checked={selections[def.key]}
+                checked={isShared(selections, def)}
+                disabled={!!def.required || (!!def.requires && !selections[def.requires])}
                 onChange={(v) => toggle(def.key, v)}
               />
             ))}
@@ -492,7 +402,7 @@ function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
           }}
         >
           <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-            {selectedCount} of {SECTIONS.length} section{selectedCount !== 1 ? "s" : ""} selected
+            {selectedCount} of {sections.length} section{sections.length !== 1 ? "s" : ""} selected
           </span>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <button
@@ -561,10 +471,12 @@ function SharePlanDialog({ fhirBundle, onClose }: ModalProps) {
 // ─── Public component ─────────────────────────────────────────────────────────
 interface Props {
   fhirBundle: fhirR4.Bundle;
+  /** EHR resources (e.g. conditions, medications) that may be shared with the plan. */
+  ehrResources?: fhirR4.Resource[];
 }
 
 /** "Share Health Plan" button and dialog: share the plan as a SMART Health Card or FHIR Bundle. */
-export function SharePlanModal({ fhirBundle }: Props) {
+export function SharePlanModal({ fhirBundle, ehrResources }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -594,7 +506,13 @@ export function SharePlanModal({ fhirBundle }: Props) {
         Share Health Plan
       </button>
 
-      {open && <SharePlanDialog fhirBundle={fhirBundle} onClose={() => setOpen(false)} />}
+      {open && (
+        <SharePlanDialog
+          fhirBundle={fhirBundle}
+          ehrResources={ehrResources}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
