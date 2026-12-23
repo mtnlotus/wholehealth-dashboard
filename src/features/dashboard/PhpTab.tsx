@@ -251,7 +251,7 @@ export function PhpTab() {
       </div>
 
       {/* MAP */}
-      <AccordionSection title="Mission, Aspiration, Purpose (MAP)">
+      <AccordionSection title="Sense of Purpose (aka MAP)">
         {phpData.map ? (
           <div style={{ paddingTop: "0.75rem" }}>
             <p style={{ fontSize: 13, color: "var(--color-text-muted)", fontStyle: "italic", margin: "0 0 0.75rem" }}>
@@ -271,14 +271,14 @@ export function PhpTab() {
           </div>
         ) : (
           <div style={{ paddingTop: "0.75rem" }}>
-            <EmptyState message="No MAP recorded." />
+            <EmptyState message="No sense of purpose recorded." />
           </div>
         )}
       </AccordionSection>
 
       {/* Long-term goals */}
       <AccordionSection
-        title="Long-Term Whole Health Goals"
+        title="Long-Term Goals"
         badge={
           longTermGoals.length > 0 ? (
             <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
@@ -374,9 +374,9 @@ export function PhpTab() {
         </AccordionSection>
       )}
 
-      {/* MAP Alignment / Discharge Plan */}
+      {/* Purpose Alignment / Discharge Plan */}
       {phpData.discharge_plan && (
-        <AccordionSection title="MAP Alignment" defaultOpen={false}>
+        <AccordionSection title="Purpose Alignment" defaultOpen={false}>
           <p style={{ margin: "0.75rem 0 0", fontSize: 13, lineHeight: 1.7 }}>
             {phpData.discharge_plan}
           </p>

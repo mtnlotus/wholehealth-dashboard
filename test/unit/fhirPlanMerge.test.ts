@@ -176,7 +176,7 @@ describe("combinePlan", () => {
     expect(walk.importance).toBe(8); // note (Feb) is newer than the loaded rating (Jan)
     expect(walk.confidence).toBe(5); // only the loaded data rated confidence
     expect(walk.gas_score).toBe(-1); // coach rating from the note
-    expect(walk.gas_patient_score).toBe(1); // Veteran rating from the loaded data
+    expect(walk.gas_patient_score).toBe(1); // patient rating from the loaded data
     expect(walk.end_date).toBe("2026-06-01"); // no Goal.target.dueDate; filled from the note
 
     expect(data.values).toEqual(["Family"]);

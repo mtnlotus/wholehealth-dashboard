@@ -28,7 +28,7 @@ export function PhpSummaryPage() {
 
       {phpData.map && (
         <section>
-          <h3>Mission, Aspiration, Purpose (MAP)</h3>
+          <h3>Sense of Purpose (aka MAP)</h3>
           <p style={{ whiteSpace: "pre-wrap" }}>{phpData.map}</p>
         </section>
       )}

@@ -65,12 +65,12 @@ function GasScore({ rater, score, date }: { rater: string; score: number; date?:
 
 /**
  * The goal's most recent Goal Attainment Scaling (GAS) ratings: the coach's and, when FHIR data
- * supplies one, the Veteran's, each on its own line with the date it was recorded when known.
+ * supplies one, the patient's, each on its own line with the date it was recorded when known.
  * Renders nothing when the goal has not been rated.
  */
 export function GasRating({ goal }: { goal: Goal }) {
-  const { gas_score: coach, gas_patient_score: veteran } = goal;
-  if (coach === undefined && veteran === undefined) return null;
+  const { gas_score: coach, gas_patient_score: patient } = goal;
+  if (coach === undefined && patient === undefined) return null;
 
   return (
     <div
@@ -85,8 +85,8 @@ export function GasRating({ goal }: { goal: Goal }) {
       }}
     >
       {coach !== undefined && <GasScore rater="Coach" score={coach} date={goal.gas_date} />}
-      {veteran !== undefined && (
-        <GasScore rater="Veteran" score={veteran} date={goal.gas_patient_date} />
+      {patient !== undefined && (
+        <GasScore rater="Patient" score={patient} date={goal.gas_patient_date} />
       )}
     </div>
   );

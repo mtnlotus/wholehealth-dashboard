@@ -213,7 +213,7 @@ export function SummaryTab({ onTabChange }: Props) {
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {/* MAP */}
           <div style={card}>
-            <div style={sectionLabel}>Mission, Aspiration, Purpose (MAP)</div>
+            <div style={sectionLabel}>Sense of Purpose (aka MAP)</div>
             {phpData.map ? (
               <>
                 <p
@@ -236,7 +236,7 @@ export function SummaryTab({ onTabChange }: Props) {
                 )}
               </>
             ) : (
-              <EmptyState message="No MAP recorded." />
+              <EmptyState message="No sense of purpose recorded." />
             )}
           </div>
 
@@ -322,7 +322,7 @@ export function SummaryTab({ onTabChange }: Props) {
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {/* Long-term goals */}
           <div style={card}>
-            <div style={sectionLabel}>Long-Term Whole Health Goals</div>
+            <div style={sectionLabel}>Long-Term Goals</div>
             {longTermGoals.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
                 {longTermGoals.map((goal, i) => (

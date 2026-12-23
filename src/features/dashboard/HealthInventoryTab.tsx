@@ -240,7 +240,7 @@ export function HealthInventoryTab() {
       >
         <div style={{ fontSize: 13 }}>
           <span style={{ color: "var(--color-text-muted)" }}>
-            VA Personal Health Inventory · Last completed:{" "}
+            Personal Health Inventory · Last completed:{" "}
           </span>
           <strong>{formattedDate}</strong>
           {latest.overall !== undefined && (

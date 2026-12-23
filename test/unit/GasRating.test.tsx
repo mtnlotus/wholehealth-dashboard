@@ -21,15 +21,15 @@ describe("GasRating", () => {
     expect(
       screen.getByLabelText("Attainment rating by Coach: Better than expected (+1)"),
     ).toBeTruthy();
-    expect(screen.queryByLabelText(/by Veteran/)).toBeNull();
+    expect(screen.queryByLabelText(/by Patient/)).toBeNull();
   });
 
-  it("shows coach and Veteran ratings on separate lines, each labeled", () => {
+  it("shows coach and patient ratings on separate lines, each labeled", () => {
     render(<GasRating goal={{ ...baseGoal, gas_score: 0, gas_patient_score: -2 }} />);
     expect(screen.getAllByText("Attainment rating")).toHaveLength(2);
     expect(screen.getByLabelText("Attainment rating by Coach: Expected outcome (0)")).toBeTruthy();
     expect(
-      screen.getByLabelText("Attainment rating by Veteran: Much less than expected (-2)"),
+      screen.getByLabelText("Attainment rating by Patient: Much less than expected (-2)"),
     ).toBeTruthy();
   });
 
@@ -53,10 +53,10 @@ describe("GasRating", () => {
     expect(screen.getByText("on Jun 26, 2025")).toBeTruthy();
   });
 
-  it("shows a Veteran-only rating", () => {
+  it("shows a patient-only rating", () => {
     render(<GasRating goal={{ ...baseGoal, gas_patient_score: 2 }} />);
     expect(
-      screen.getByLabelText("Attainment rating by Veteran: Much better than expected (+2)"),
+      screen.getByLabelText("Attainment rating by Patient: Much better than expected (+2)"),
     ).toBeTruthy();
     expect(screen.queryByLabelText(/by Coach/)).toBeNull();
   });
