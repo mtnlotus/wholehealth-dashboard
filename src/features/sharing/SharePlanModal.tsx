@@ -12,6 +12,7 @@ import {
   isShared,
   sectionsWithData,
   withEhrResources,
+  withoutDanglingReferences,
 } from "../../lib/sharePlan";
 import { type CreateSHCResponse, IssuerNotTrustedError } from "../../services/shcClient";
 
@@ -217,14 +218,16 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
   }
 
   function handleGenerate() {
-    const filtered = filterBundle(fhirBundle, selections, ehrEntries);
+    const filtered = withoutDanglingReferences(filterBundle(fhirBundle, selections, ehrEntries));
     mutate(filtered, {
       onSuccess: (result) => setShcResult(result),
     });
   }
 
   function handleDownloadBundle() {
-    const shareable = toShareableBundle(filterBundle(fhirBundle, selections, ehrEntries));
+    const shareable = toShareableBundle(
+      withoutDanglingReferences(filterBundle(fhirBundle, selections, ehrEntries)),
+    );
     const date = (shareable.timestamp ?? "").slice(0, 10);
     downloadBundle(shareable, `personal-health-plan-${date}.json`);
   }
@@ -320,7 +323,7 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
           </div>
           {ehrSections.length > 0 && (
             <fieldset style={{ border: "none", margin: 0, padding: "0.5rem 0" }}>
-              <legend style={GROUP_LEGEND_STYLE}>EHR Data</legend>
+              <legend style={GROUP_LEGEND_STYLE}>Clinical Data</legend>
               {ehrSections.map(renderSection)}
             </fieldset>
           )}

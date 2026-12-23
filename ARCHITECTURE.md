@@ -72,6 +72,37 @@ the in-app PHP summary) and a per-session FHIR Bundle (for FHIR-native consumers
 `coach-notes` itself — see that repo's [ARCHITECTURE.md](https://github.com/mtnlotus/coach-notes/blob/main/ARCHITECTURE.md)
 for why two artifacts come out of one parse.
 
+## A plan merges the notes with what the EHR already records
+
+In production the coaching notes come from the EHR (`DocumentReference`), but parts of the plan
+may already be there as structured data: PCO Goals written by another app, and assessments such
+as a GAD-7 or PHQ-9 recorded as Observations. So in an EHR launch, parsing notes also queries the
+patient's Goals, survey Observations, and Observations of every outcome measure the goals target
+(`src/lib/ehrPlan.ts`). These become an EHR plan bundle that `combinePlan` merges with the notes
+(`src/lib/fhirPlanMerge.ts`), the EHR's copy first. A /dev bundle loaded with `SampleBundleLoader`
+goes through the same merge, so selection works the same in both modes, by what a resource is
+rather than where it came from:
+
+- **Goals:** only PCO goals join the plan (a PCO goal profile, a `person-centered`,
+  `what-matters` or `wellbeing` category from the PCO concepts CodeSystem, or built by
+  coach-notes). Goals with the same description are merged. Other EHR goals can still be shared
+  as "Patient Goals", under "Clinical Data".
+- **Assessments about a goal** (readiness, barriers, GAS scores) join only with their goal.
+- **PROM scores** rarely say which goal they measure (`focus` is optional in the PCO IG), so one
+  joins if it focuses on a goal or measures one of a goal's `target.measure` codes, from 90 days
+  before the goal started (its baseline) onward. The merge then links it to that goal, when only
+  one goal matches. A PHQ-9 screening from years before any goal stays out.
+- **Duplicates:** an Observation with the same code, day and value as one already kept is
+  dropped, e.g. a score a note restates. Goal-specific assessments must also match on the goal,
+  and panel members on their panel.
+- The EHR Patient is minimized to name, gender and birth date. Anything `entered-in-error` is
+  left out.
+
+When a plan is shared, references to anything not in the shared bundle (a Practitioner, or a
+section left out) keep only their display (`withoutDanglingReferences` in `src/lib/sharePlan.ts`).
+
+## Running the parser in-browser
+
 Running the parser in-browser (rather than shipping notes to a server to parse) keeps clinical
 note text inside the authenticated EHR session boundary until the point the user explicitly
 chooses to generate a shareable artifact.

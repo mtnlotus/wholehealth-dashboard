@@ -201,7 +201,7 @@ describe("sectionsWithData", () => {
     expect(found.has("medications")).toBe(false);
   });
 
-  it("finds EHR goals, conditions and medications once added", () => {
+  it("finds patient goals, conditions and medications once added", () => {
     const { bundle, ehrEntries } = withEhrResources(pco, [ehrGoal, condition, medication]);
     const found = sectionsWithData(bundle, ehrEntries);
     expect(found.has("ehrGoals")).toBe(true);
@@ -304,7 +304,7 @@ describe("withEhrResources", () => {
   });
 });
 
-describe("filterBundle with EHR goals", () => {
+describe("filterBundle with patient goals", () => {
   // An EHR goal that is also a PCO goal, and one that is not
   const pcoEhrGoal = {
     ...ehrGoal,
@@ -318,7 +318,7 @@ describe("filterBundle with EHR goals", () => {
       .filter((e) => e.resource?.resourceType === "Goal")
       .map((e) => e.resource?.id);
 
-  it("shares plan goals as PCO goals and EHR goals as EHR goals", () => {
+  it("shares plan goals as PCO goals and EHR goals as patient goals", () => {
     expect(goalIds({ ...ALL_SELECTED, ehrGoals: false })).toEqual([
       "pcoGoalAnxietyExample",
       "pcoGoalSocialConnectionsWithGAS",

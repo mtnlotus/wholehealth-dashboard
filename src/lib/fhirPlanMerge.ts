@@ -7,6 +7,7 @@ import {
   bundleToPhpData,
 } from "coach-notes";
 import type { ParsedNoteResult } from "./noteProcessingPipeline";
+import { isGasObservation, observationKind } from "./sharePlan";
 
 const PERTAINS_TO_GOAL = "http://hl7.org/fhir/StructureDefinition/resource-pertainsToGoal";
 
@@ -86,6 +87,74 @@ function rewriteReferences(node: unknown, map: Map<string, number>): void {
   }
 }
 
+// ─── Outcome measures ─────────────────────────────────────────────────────────
+
+/** How long before a goal's start a score of its measure still counts, as its baseline. */
+export const BASELINE_WINDOW_DAYS = 90;
+
+const LOINC_SYSTEM = "http://loinc.org";
+
+/** The LOINC codes of a goal's target measures (its PROMs). */
+export function goalMeasureCodes(goal: fhirR4.Goal): string[] {
+  return (goal.target ?? []).flatMap((t) =>
+    (t.measure?.coding ?? []).flatMap((c) => (c.system === LOINC_SYSTEM && c.code ? [c.code] : [])),
+  );
+}
+
+/** When an Observation was made: its effective date/time or period start, else when issued. */
+export function observationDate(obs: fhirR4.Observation): string | undefined {
+  return (
+    (obs.effectiveDateTime as string | undefined) ??
+    (obs.effectivePeriod?.start as string | undefined) ??
+    (obs.issued as string | undefined)
+  );
+}
+
+/**
+ * Whether an Observation measures one of a goal's targets, within the goal's time span: from
+ * BASELINE_WINDOW_DAYS before it started (so a baseline score counts), with no end, since scores
+ * after a due date still show how the goal went. A goal with no start date has no lower bound.
+ */
+export function observationInGoalWindow(obs: fhirR4.Observation, goal: fhirR4.Goal): boolean {
+  const measured = (goal.target ?? []).some((t) =>
+    (t.measure?.coding ?? []).some((m) =>
+      (obs.code?.coding ?? []).some(
+        (c) => !!c.code && c.code === m.code && (c.system ?? "") === (m.system ?? ""),
+      ),
+    ),
+  );
+  if (!measured) return false;
+  const start = goal.startDate as string | undefined;
+  const date = observationDate(obs);
+  if (!start || !date) return true;
+  const from = new Date(`${start.slice(0, 10)}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - BASELINE_WINDOW_DAYS);
+  return date.slice(0, 10) >= from.toISOString().slice(0, 10);
+}
+
+/** An Observation's value, as text for comparing two copies of a measurement. */
+function valueKey(obs: fhirR4.Observation): string {
+  if (obs.valueQuantity) return `${obs.valueQuantity.value}`;
+  if (obs.valueInteger !== undefined) return `${obs.valueInteger}`;
+  if (obs.valueString !== undefined) return obs.valueString;
+  if (obs.valueBoolean !== undefined) return `${obs.valueBoolean}`;
+  if (obs.valueCodeableConcept) {
+    const cc = obs.valueCodeableConcept;
+    return (cc.coding ?? []).map((c) => `${c.system}|${c.code}`).join(",") || (cc.text ?? "");
+  }
+  return "";
+}
+
+/**
+ * Whether an Observation is about one particular goal (a readiness rating, goal barrier or GAS
+ * score), so that the same code, day and value on another goal is a different measurement. A PROM
+ * score measures the person, whichever goal it is recorded against.
+ */
+function isGoalSpecific(obs: fhirR4.Observation): boolean {
+  const kind = observationKind(obs);
+  return kind === "readiness" || kind === "barrier" || isGasObservation(obs);
+}
+
 function codeKey(r: fhirR4.Observation): string {
   return (r.code?.coding ?? [])
     .map((c) => `${c.system}|${c.code}`)
@@ -97,7 +166,12 @@ function codeKey(r: fhirR4.Observation): string {
  * Merge plan bundles into one bundle, earlier bundles winning on duplicates:
  * - one Patient is kept (the first), and references to the others point at it;
  * - Goals with the same description text are merged into the first one;
- * - an Observation with the same code, focus and effective time as one already kept is dropped.
+ * - an Observation with the same code, day and value as one already kept is dropped, e.g. a score
+ *   restated in a coaching note that the EHR also recorded. For an Observation about one goal
+ *   (readiness, barrier, GAS) the goal must match too;
+ * - an outcome score with no focus that measures a target of exactly one goal, within that goal's
+ *   time span, is linked to it (Observation.focus), as PCO PROM scores in an EHR rarely say which
+ *   goal they measure.
  * Entries are renumbered `resource:0..N-1` and references rewritten to match, since bundles
  * from different sources (e.g. two coach-notes builds) reuse the same `resource:N` fullUrls.
  */
@@ -135,18 +209,43 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
   });
 
   // Pass 2 — everything else, dropping Observations already recorded by an earlier bundle.
+  // A panel member's key includes its panel's, so e.g. the "now" ratings of two What Matters
+  // areas stay distinct, while the members of a duplicate panel are dropped with it.
+  const panelOf = bundles.map((bundle) => {
+    const panels = new Map<string, fhirR4.BundleEntry>();
+    for (const e of bundle?.entry ?? []) {
+      if (e.resource?.resourceType !== "Observation") continue;
+      for (const m of (e.resource as fhirR4.Observation).hasMember ?? []) {
+        if (m.reference) panels.set(m.reference, e);
+      }
+    }
+    return panels;
+  });
+  const observationKey = (
+    entry: fhirR4.BundleEntry,
+    src: number,
+    depth = 0,
+  ): string | undefined => {
+    const obs = entry.resource as fhirR4.Observation;
+    const date = observationDate(obs)?.slice(0, 10);
+    if (!date || !codeKey(obs)) return undefined;
+    const focus = isGoalSpecific(obs)
+      ? (obs.focus ?? [])
+          .map((f) => (f.reference ? (resolve(refMaps[src], f.reference) ?? f.reference) : ""))
+          .join(",")
+      : "";
+    const key = `${codeKey(obs)}@${date}=${valueKey(obs)}>${focus}`;
+    const panel = entryKeys(entry)
+      .map((k) => panelOf[src].get(k))
+      .find((p) => p !== undefined);
+    if (!panel || depth > 3) return key;
+    return `${key}<${observationKey(panel, src, depth + 1) ?? ""}`;
+  };
   const seenObservations = new Set<string>();
   for (const { src, entry } of rest) {
     const r = entry.resource as fhirR4.Resource;
     if (r.resourceType === "Observation") {
-      const obs = r as fhirR4.Observation;
-      const focus = (obs.focus ?? [])
-        .map((f) => (f.reference ? (resolve(refMaps[src], f.reference) ?? f.reference) : ""))
-        .join(",");
-      const key =
-        obs.effectiveDateTime && codeKey(obs)
-          ? `${codeKey(obs)}@${obs.effectiveDateTime}>${focus}`
-          : undefined;
+      const key = observationKey(entry, src);
       if (key && seenObservations.has(key)) continue;
       if (key) seenObservations.add(key);
     }
@@ -155,12 +254,32 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
   }
 
   kept.forEach((r, i) => rewriteReferences(r, refMaps[keptSource[i]]));
+  linkOutcomesToGoals(kept);
 
   return {
     resourceType: "Bundle",
     type: "collection",
     entry: kept.map((resource, i) => ({ fullUrl: `resource:${i}`, resource })),
   } as fhirR4.Bundle;
+}
+
+/**
+ * Give each outcome score with no focus the goal whose target it measures (see
+ * observationInGoalWindow), when exactly one goal matches. References use the merged bundle's
+ * `resource:N` fullUrls.
+ */
+function linkOutcomesToGoals(resources: Resource[]): void {
+  const goals = resources.flatMap((r, i) =>
+    r.resourceType === "Goal" ? [{ goal: r as unknown as fhirR4.Goal, i }] : [],
+  );
+  if (goals.length === 0) return;
+  for (const r of resources) {
+    if (r.resourceType !== "Observation") continue;
+    const obs = r as unknown as fhirR4.Observation;
+    if ((obs.focus ?? []).length > 0 || isGoalSpecific(obs)) continue;
+    const matches = goals.filter(({ goal }) => observationInGoalWindow(obs, goal));
+    if (matches.length === 1) obs.focus = [{ reference: `resource:${matches[0].i}` }];
+  }
 }
 
 /** `b`'s defined fields laid over `a`. */

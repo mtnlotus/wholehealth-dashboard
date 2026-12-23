@@ -5,7 +5,8 @@ import { EmptyState } from "../../components/EmptyState";
 import { useBinaryContent } from "../../hooks/useBinaryContent";
 import { useDocumentReferences } from "../../hooks/useDocumentReferences";
 import { useSmartClient } from "../../hooks/useSmartClient";
-import { combinePlan } from "../../lib/fhirPlanMerge";
+import { buildEhrPlanBundle, fetchEhrPlanInputs } from "../../lib/ehrPlan";
+import { combinePlan, mergePlanBundles } from "../../lib/fhirPlanMerge";
 import { fhirRequest } from "../../lib/fhirRequest";
 import { filesToDocumentReferences } from "../../lib/uploadedNoteHelpers";
 import { processNotes } from "../../lib/noteProcessingPipeline";
@@ -358,7 +359,7 @@ export function ClinicalNotesTab() {
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
 
-  const { hasWriteScope } = useSmartScopes();
+  const { hasWriteScope, hasResourceScope } = useSmartScopes();
   const queryClient = useQueryClient();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -437,9 +438,13 @@ export function ClinicalNotesTab() {
       const today = new Date().toISOString().split("T")[0];
       const { phpData, fhirBundle } = processNotes(paragraphSets, today, noteDates);
 
+      // In an EHR launch, plan resources the EHR already records (PCO Goals, assessments, outcome
+      // scores) are merged with the notes, the EHR's copy winning
+      let ehrPlanBundle: fhirR4.Bundle | null = null;
       if (client && patientId) {
+        let pt: fhirR4.Patient | undefined;
         try {
-          const pt = await fhirRequest<fhirR4.Patient>(client, `Patient/${patientId}`);
+          pt = await fhirRequest<fhirR4.Patient>(client, `Patient/${patientId}`);
           const name = pt.name?.[0];
           if (name) {
             phpData.patient = {
@@ -451,10 +456,25 @@ export function ClinicalNotesTab() {
         } catch {
           // Non-fatal
         }
+        const notesGoals = (fhirBundle.entry ?? [])
+          .map((e) => e.resource)
+          .filter((r): r is fhirR4.Goal => r?.resourceType === "Goal");
+        const inputs = await fetchEhrPlanInputs(
+          (url) => fhirRequest(client, url),
+          patientId,
+          notesGoals,
+          { goals: hasResourceScope("Goal"), observations: hasResourceScope("Observation") },
+        );
+        ehrPlanBundle = buildEhrPlanBundle({ ...inputs, patient: pt });
       }
 
-      // Merge with any plan resources loaded from a FHIR bundle (/dev)
-      const plan = combinePlan({ phpData, fhirBundle }, useAppStore.getState().loadedPlanBundle);
+      // Merge with the EHR's plan resources and any loaded from a FHIR bundle (/dev)
+      const loadedPlanBundle = useAppStore.getState().loadedPlanBundle;
+      const loaded =
+        ehrPlanBundle && loadedPlanBundle
+          ? mergePlanBundles([ehrPlanBundle, loadedPlanBundle])
+          : (ehrPlanBundle ?? loadedPlanBundle);
+      const plan = combinePlan({ phpData, fhirBundle }, loaded);
       if (plan) {
         setPhpData(plan.phpData);
         setFhirBundle(plan.fhirBundle);
@@ -466,7 +486,16 @@ export function ClinicalNotesTab() {
     } finally {
       setParsing(false);
     }
-  }, [client, patientId, binaryCache, setPhpData, setFhirBundle, setPlanWarnings, navigate]);
+  }, [
+    client,
+    patientId,
+    binaryCache,
+    hasResourceScope,
+    setPhpData,
+    setFhirBundle,
+    setPlanWarnings,
+    navigate,
+  ]);
 
   function handleParseSelected() {
     const selectedNotes = allNotes.filter((dr) => selectedIds.has(dr.id ?? ""));

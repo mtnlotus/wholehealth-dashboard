@@ -41,14 +41,14 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     key: "map",
-    label: "Mission, Aspiration & Purpose (MAP)",
+    label: "Sense of Purpose (aka MAP)",
     description: "What matters most — your personal why statement",
     group: "plan",
   },
   {
     key: "wbs",
     label: "Well-Being Signs",
-    description: "VA Whole Health well-being assessment scores",
+    description: "Well-being assessment scores",
     group: "plan",
   },
   {
@@ -93,8 +93,8 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     key: "ehrGoals",
-    label: "EHR Goals",
-    description: "All goals in the patient's health record",
+    label: "Patient Goals",
+    description: "Other goals in the patient's health record",
     group: "ehr",
   },
   {
@@ -172,6 +172,14 @@ const hasProfile = (r: fhirR4.Observation | fhirR4.Goal, name: string) =>
   r.meta?.profile?.some((p: string) => p === `${PCO}${name}`) ?? false;
 
 const codings = (obs: fhirR4.Observation) => obs.code?.coding ?? [];
+
+/** Whether an Observation is a Goal Attainment Scaling score (follow-up or baseline). */
+export function isGasObservation(obs: fhirR4.Observation): boolean {
+  return (
+    hasProfile(obs, "pco-gas-score-observation") ||
+    codings(obs).some((c) => c.system === LOINC_SYSTEM && GAS_CODES.has(c.code ?? ""))
+  );
+}
 
 /**
  * Which share section an Observation belongs to. Checked in order, so the Sense of Purpose
@@ -280,7 +288,7 @@ function mapMemberRefs(entries: fhirR4.BundleEntry[]): Set<string> {
 
 /**
  * The sections an entry belongs to; it is shared if any of them is. Empty if it is shared whatever
- * is selected. A PCO goal is in PCO Goals, and in EHR Goals too when it came from the EHR query;
+ * is selected. A PCO goal is in PCO Goals, and in Patient Goals too when it came from the EHR query;
  * any other Goal is an EHR goal.
  */
 function entrySections(
@@ -427,6 +435,47 @@ export function withEhrResources(bundle: fhirR4.Bundle, resources: fhirR4.Resour
   };
 }
 
+/**
+ * A copy of a bundle whose references all resolve within it, as a shared bundle must stand on its
+ * own: a reference to an entry (by fullUrl or Type/id) points at its fullUrl, as SMART Health
+ * Cards require; a reference to a Patient points at the bundle's Patient; and any other reference
+ * to something not in the bundle (e.g. a Practitioner, or a section left out of the share) keeps
+ * only its display. Contained references (`#id`) are kept.
+ */
+export function withoutDanglingReferences(bundle: fhirR4.Bundle): fhirR4.Bundle {
+  const copy = structuredClone(bundle);
+  const entries = copy.entry ?? [];
+  const fullUrlFor = new Map<string, string>();
+  for (const e of entries) {
+    if (!e.fullUrl) continue;
+    for (const k of refKeys(e)) fullUrlFor.set(k, e.fullUrl);
+  }
+  for (const e of entries) pointAtFullUrls(e.resource, fullUrlFor);
+  const known = new Set(entries.flatMap(refKeys));
+  const patientEntry = entries.find((e) => e.resource?.resourceType === "Patient");
+  const patientRef =
+    patientEntry?.fullUrl ??
+    (patientEntry?.resource?.id ? `Patient/${patientEntry.resource.id}` : undefined);
+  for (const e of entries) localizeReferences(e.resource, known, patientRef);
+  return copy;
+}
+
+/** Rewrite references to bundle entries as the entries' fullUrls, in place. */
+function pointAtFullUrls(node: unknown, fullUrlFor: Map<string, string>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) pointAtFullUrls(item, fullUrlFor);
+  } else if (node && typeof node === "object") {
+    const obj = node as Record<string, unknown>;
+    for (const [key, value] of Object.entries(obj)) {
+      if (key === "reference" && typeof value === "string" && fullUrlFor.has(value)) {
+        obj[key] = fullUrlFor.get(value);
+      } else {
+        pointAtFullUrls(value, fullUrlFor);
+      }
+    }
+  }
+}
+
 /** Point or drop references in place (see withEhrResources); prunes elements left empty. */
 function localizeReferences(node: unknown, known: Set<string>, patientRef?: string): void {
   const isEmpty = (v: unknown) =>
@@ -443,7 +492,7 @@ function localizeReferences(node: unknown, known: Set<string>, patientRef?: stri
   if (!node || typeof node !== "object") return;
   const obj = node as Record<string, unknown>;
   const ref = obj.reference;
-  if (typeof ref === "string" && !known.has(ref)) {
+  if (typeof ref === "string" && !ref.startsWith("#") && !known.has(ref)) {
     if (patientRef && /(^|\/)Patient\/[^/]+$/.test(ref)) obj.reference = patientRef;
     else Reflect.deleteProperty(obj, "reference");
   }
@@ -454,6 +503,13 @@ function localizeReferences(node: unknown, known: Set<string>, patientRef?: stri
       continue;
     }
     localizeReferences(value, known, patientRef);
+    // An extension whose only value was a dropped reference is left with just its url
+    if ((key === "extension" || key === "modifierExtension") && Array.isArray(value)) {
+      const kept = value.filter((ext: Record<string, unknown>) =>
+        Object.keys(ext).some((k) => k.startsWith("value") || k === "extension"),
+      );
+      value.splice(0, value.length, ...kept);
+    }
     if (isEmpty(value)) Reflect.deleteProperty(obj, key);
   }
 }

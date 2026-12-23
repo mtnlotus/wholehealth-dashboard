@@ -56,11 +56,15 @@ Well-Being Signs, What Matters, PCO goals, action steps, readiness and outcome (
 assessments, and goal barriers. Readiness, outcome and barrier observations are shared only along
 with the PCO goals. A Goal is a PCO goal if it claims a PCO goal profile, has a `person-centered`,
 `what-matters` or `wellbeing` category from the PCO concepts CodeSystem, or was built by
-coach-notes. Under **EHR Data**: EHR goals (every Goal from the patient's record, PCO or not, plus
-any non-PCO Goal in a loaded bundle), conditions and medications. In an EHR launch these come from
-the patient's Goals (any status), active problem list and active `MedicationRequest`s, when those
-scopes are granted. Only sections with data are offered, and Goals, Conditions and
-MedicationRequests marked `entered-in-error` are never shared.
+coach-notes. Under **Clinical Data**: patient goals (goals that are not PCO goals), conditions and
+medications. In an EHR launch these come from the patient's Goals (any status), active problem
+list and active `MedicationRequest`s, when those scopes are granted. Only sections with data are
+offered, anything marked `entered-in-error` is never shared, and references to anything left out
+of the share keep only their display.
+
+In an EHR launch, parsing notes also reads the plan resources the EHR already records (PCO Goals,
+assessments, and outcome scores for the goals' measures) and merges them with the notes, the
+EHR's copy winning. See [ARCHITECTURE.md](ARCHITECTURE.md) for the selection rules.
 
 ## Scripts
 

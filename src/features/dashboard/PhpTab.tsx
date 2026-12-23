@@ -10,6 +10,7 @@ import { useGoals } from "../../hooks/useGoals";
 import { useMedications } from "../../hooks/useMedications";
 import { useSmartClient } from "../../hooks/useSmartClient";
 import { useSmartScopes } from "../../hooks/useSmartScopes";
+import { isPcoGoal } from "../../lib/sharePlan";
 import { SharePlanModal } from "../sharing/SharePlanModal";
 import { useAppStore } from "../../store/appStore";
 
@@ -198,8 +199,9 @@ export function PhpTab() {
   const phpData = useAppStore((s) => s.phpData);
   const fhirBundle = useAppStore((s) => s.fhirBundle);
 
-  // In an EHR launch, the patient's goals (any status) and active conditions and medications can
-  // be shared with the plan; in /dev they come with the loaded bundle
+  // In an EHR launch, the patient's other goals (any status; PCO goals are merged into the plan
+  // when notes are parsed) and active conditions and medications can be shared with the plan;
+  // in /dev they come with the loaded bundle
   const client = useSmartClient();
   const patientId = client?.patient?.id ?? undefined;
   const { hasResourceScope } = useSmartScopes();
@@ -214,7 +216,11 @@ export function PhpTab() {
     client && hasResourceScope("MedicationRequest") ? patientId : undefined,
   );
   const ehrResources = useMemo<fhirR4.Resource[]>(
-    () => [...(goals ?? []), ...(conditions ?? []), ...(medications ?? [])],
+    () => [
+      ...(goals ?? []).filter((g) => !isPcoGoal(g)),
+      ...(conditions ?? []),
+      ...(medications ?? []),
+    ],
     [goals, conditions, medications],
   );
 
