@@ -21,6 +21,9 @@ interface AppState {
   // Plan resources (Patient, Goal, Observation, ...) loaded from a FHIR bundle; merged with any
   // plan parsed from notes
   loadedPlanBundle: fhirR4.Bundle | null;
+  // Warnings that belong to the loaded plan bundle (e.g. an unverified SMART Health Card), kept
+  // so a later notes parse doesn't drop them
+  loadedPlanWarnings: string[];
   // DocumentReferences uploaded manually by the user (all launch modes)
   uploadedDocRefs: fhirR4.DocumentReference[];
   // IDs of notes that have already been auto-parsed (persists across tab navigation)
@@ -34,7 +37,7 @@ interface AppState {
   setFhirBundle: (bundle: fhirR4.Bundle) => void;
   setPlanWarnings: (warnings: string[]) => void;
   setStandaloneBundle: (refs: fhirR4.DocumentReference[], cache: Record<string, string>) => void;
-  setLoadedPlanBundle: (bundle: fhirR4.Bundle | null) => void;
+  setLoadedPlanBundle: (bundle: fhirR4.Bundle | null, warnings?: string[]) => void;
   addUploadedDocRefs: (refs: fhirR4.DocumentReference[]) => void;
   removeUploadedDocRef: (id: string) => void;
   markNotesAutoProcessed: (ids: string[]) => void;
@@ -54,6 +57,7 @@ export const useAppStore = create<AppState>((set) => ({
   standaloneDocRefs: [],
   binaryCache: {},
   loadedPlanBundle: null,
+  loadedPlanWarnings: [],
   uploadedDocRefs: [],
   autoProcessedNoteIds: new Set(),
   fillTestBirthDate: false,
@@ -79,7 +83,8 @@ export const useAppStore = create<AppState>((set) => ({
   // A newly loaded bundle replaces the notes source, so its notes are auto-parsed afresh.
   setStandaloneBundle: (refs, cache) =>
     set({ standaloneDocRefs: refs, binaryCache: cache, autoProcessedNoteIds: new Set() }),
-  setLoadedPlanBundle: (bundle) => set({ loadedPlanBundle: bundle }),
+  setLoadedPlanBundle: (bundle, warnings = []) =>
+    set({ loadedPlanBundle: bundle, loadedPlanWarnings: warnings }),
   addUploadedDocRefs: (refs) =>
     set((s) => ({ uploadedDocRefs: [...s.uploadedDocRefs, ...refs] })),
   removeUploadedDocRef: (id) =>
@@ -101,6 +106,7 @@ export const useAppStore = create<AppState>((set) => ({
       standaloneDocRefs: [],
       binaryCache: {},
       loadedPlanBundle: null,
+      loadedPlanWarnings: [],
       uploadedDocRefs: [],
       autoProcessedNoteIds: new Set(),
       fillTestBirthDate: false,

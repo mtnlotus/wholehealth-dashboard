@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { describe, expect, it } from "vitest";
+import { combinePlan, extractPlanBundle } from "../../src/lib/fhirPlanMerge";
 import { type MeasureStatus, evaluatePcoMeasures } from "../../src/lib/pcoMeasures";
 
 // Synthetic, de-identified data only.
@@ -242,5 +243,10 @@ describe("evaluatePcoMeasures", () => {
     // The anxiety goal has no action plan in the examples, so it can't count
     expect(promGoal?.actionPlan).toBeUndefined();
     expect(report.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+
+    // The same examples loaded as the app loads a plan keep their CarePlan, and score the same
+    const loaded = combinePlan(null, extractPlanBundle(examples))?.fhirBundle as fhirR4.Bundle;
+    const inApp = evaluatePcoMeasures(loaded, new Date("2025-08-01T00:00:00Z"));
+    expect(inApp.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
   });
 });

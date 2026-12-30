@@ -355,3 +355,31 @@ describe("withoutDanglingReferences", () => {
     expect((bundle.entry?.[1].resource as fhirR4.Goal).addresses).toHaveLength(1);
   });
 });
+
+describe("withoutDanglingReferences in a CarePlan", () => {
+  it("drops an activity's reference to a resource that isn't shared", () => {
+    const out = withoutDanglingReferences({
+      resourceType: "Bundle",
+      type: "collection",
+      entry: [
+        { fullUrl: "resource:0", resource: { resourceType: "Patient" } as fhirR4.Patient },
+        {
+          fullUrl: "resource:1",
+          resource: {
+            resourceType: "CarePlan",
+            status: "active",
+            intent: "plan",
+            subject: { reference: "resource:0" },
+            activity: [
+              { reference: { reference: "ServiceRequest/left-out" } },
+              { reference: { reference: "ServiceRequest/also-out", display: "Walking group" } },
+            ],
+          } as fhirR4.CarePlan,
+        },
+      ],
+    });
+    const cp = out.entry?.[1]?.resource as fhirR4.CarePlan;
+    expect(cp.activity).toEqual([{ reference: { display: "Walking group" } }]);
+    expect(cp.subject.reference).toBe("resource:0");
+  });
+});

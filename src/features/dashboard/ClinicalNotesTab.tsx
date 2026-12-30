@@ -6,10 +6,15 @@ import { useBinaryContent } from "../../hooks/useBinaryContent";
 import { useDocumentReferences } from "../../hooks/useDocumentReferences";
 import { useSmartClient } from "../../hooks/useSmartClient";
 import { buildEhrPlanBundle, fetchEhrPlanInputs } from "../../lib/ehrPlan";
-import { combinePlan, mergePlanBundles } from "../../lib/fhirPlanMerge";
+import { combinePlan, extractPlanBundle, mergePlanBundles } from "../../lib/fhirPlanMerge";
 import { fhirRequest } from "../../lib/fhirRequest";
 import { filesToDocumentReferences } from "../../lib/uploadedNoteHelpers";
 import { processNotes } from "../../lib/noteProcessingPipeline";
+import {
+  describeVerification,
+  isSmartHealthCardFile,
+  readSmartHealthCardFile,
+} from "../../lib/shcFile";
 import {
   extractNoteMetadata,
   fetchMostRecentEncounterRef,
@@ -357,6 +362,7 @@ export function ClinicalNotesTab() {
   const [typeFilter, setTypeFilter] = useState<NoteTypeFilter>("All Types");
   const [search, setSearch] = useState("");
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
 
@@ -408,7 +414,26 @@ export function ClinicalNotesTab() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     setUploadError(null);
-    const { refs, errors } = await filesToDocumentReferences(files, client?.state.serverUrl);
+    setUploadStatus(null);
+
+    // SMART Health Cards hold a plan, not notes: load their plans; everything else is a note
+    const cards: { file: File; text: string }[] = [];
+    const noteFiles: File[] = [];
+    for (const file of Array.from(files)) {
+      const lower = file.name.toLowerCase();
+      const text =
+        lower.endsWith(".smart-health-card") || lower.endsWith(".json") ? await file.text() : "";
+      if (isSmartHealthCardFile(file.name, text)) cards.push({ file, text });
+      else noteFiles.push(file);
+    }
+    const errors: string[] = [];
+    if (cards.length > 0) errors.push(...(await loadHealthCards(cards)));
+
+    const { refs, errors: noteErrors } = await filesToDocumentReferences(
+      noteFiles,
+      client?.state.serverUrl,
+    );
+    errors.push(...noteErrors);
     if (refs.length > 0) {
       const refsWithSubject = patientId
         ? refs.map((r) => ({ ...r, subject: { reference: `Patient/${patientId}` } }))
@@ -422,6 +447,46 @@ export function ClinicalNotesTab() {
     if (errors.length > 0) setUploadError(errors.join("; "));
     // Reset input so the same file can be re-uploaded if needed
     e.target.value = "";
+  }
+
+  /**
+   * Merge each card's plan into the loaded plan resources, then rebuild the plan: re-parse the
+   * selected notes (which merges the loaded plan and any EHR data), or use the cards alone.
+   */
+  async function loadHealthCards(cards: { file: File; text: string }[]): Promise<string[]> {
+    const errors: string[] = [];
+    const statuses: string[] = [];
+    const store = useAppStore.getState();
+    let loaded = store.loadedPlanBundle;
+    let warnings = store.loadedPlanWarnings;
+    for (const { file, text } of cards) {
+      try {
+        const card = await readSmartHealthCardFile(text);
+        const cardPlan = extractPlanBundle(card.bundle);
+        if (!cardPlan) throw new Error("The health card holds no plan resources.");
+        loaded = loaded ? mergePlanBundles([loaded, cardPlan]) : cardPlan;
+        warnings = [...warnings, ...card.warnings];
+        statuses.push(describeVerification(card));
+      } catch (err) {
+        errors.push(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (statuses.length === 0) return errors;
+
+    store.setLoadedPlanBundle(loaded, warnings);
+    setUploadStatus(statuses.join(" "));
+    const notes = allNotes.filter((n) => n.id && selectedIds.has(n.id));
+    if (notes.length > 0) {
+      await parseNotes(notes);
+    } else {
+      const plan = combinePlan(null, loaded);
+      if (plan) {
+        setPhpData(plan.phpData);
+        setFhirBundle(plan.fhirBundle);
+        setPlanWarnings([...warnings, ...(plan.warnings ?? [])]);
+      }
+    }
+    return errors;
   }
 
   const parseNotes = useCallback(async (notes: fhirR4.DocumentReference[]) => {
@@ -470,7 +535,7 @@ export function ClinicalNotesTab() {
       }
 
       // Merge with the EHR's plan resources and any loaded from a FHIR bundle (/dev)
-      const loadedPlanBundle = useAppStore.getState().loadedPlanBundle;
+      const { loadedPlanBundle, loadedPlanWarnings } = useAppStore.getState();
       const loaded =
         ehrPlanBundle && loadedPlanBundle
           ? mergePlanBundles([ehrPlanBundle, loadedPlanBundle])
@@ -479,7 +544,7 @@ export function ClinicalNotesTab() {
       if (plan) {
         setPhpData(plan.phpData);
         setFhirBundle(plan.fhirBundle);
-        setPlanWarnings(plan.warnings ?? []);
+        setPlanWarnings([...(loadedPlanBundle ? loadedPlanWarnings : []), ...(plan.warnings ?? [])]);
       }
       navigate("/app?tab=summary");
     } catch (err) {
@@ -644,7 +709,7 @@ export function ClinicalNotesTab() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.docx,.json"
+          accept=".txt,.docx,.json,.smart-health-card"
           multiple
           style={{ display: "none" }}
           onChange={handleUpload}
@@ -670,8 +735,10 @@ export function ClinicalNotesTab() {
         </button>
       </div>
 
-      {/* /dev only: a stand-in birth date for de-identified test notes */}
-      <TestBirthDateOption />
+      {/* Health card loaded */}
+      {uploadStatus && (
+        <div style={{ fontSize: 12, color: "var(--color-text-muted)" }}>{uploadStatus}</div>
+      )}
 
       {/* Upload error */}
       {uploadError && (
@@ -841,6 +908,14 @@ export function ClinicalNotesTab() {
             <h3 style={{ margin: "0 0 0.75rem", fontSize: 14, fontWeight: 600 }}>Upload Notes Manually</h3>
             <FileUploadFallback onProcessed={() => navigate("/app?tab=php")} />
           </div>
+          {/* A stand-in birth date for de-identified test notes */}
+          <TestBirthDateOption
+            style={{
+              marginTop: "1rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--color-border-light)",
+            }}
+          />
         </div>
       )}
     </div>

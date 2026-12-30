@@ -305,6 +305,7 @@ function entrySections(
       return entry.fullUrl && ehrEntries.has(entry.fullUrl) ? ["goals", "ehrGoals"] : ["goals"];
     }
     case "ServiceRequest":
+    case "CarePlan":
       return ["actionSteps"];
     case "Condition":
       return ["conditions"];
@@ -497,7 +498,9 @@ function localizeReferences(node: unknown, known: Set<string>, patientRef?: stri
     else Reflect.deleteProperty(obj, "reference");
   }
   for (const [key, value] of Object.entries(obj)) {
-    if (key === "reference") continue;
+    // A Reference's own reference string, handled above. An element named "reference" can also
+    // be a Reference itself (CarePlan.activity.reference), so that one is walked like any other.
+    if (key === "reference" && typeof value === "string") continue;
     if (value === undefined) {
       Reflect.deleteProperty(obj, key);
       continue;

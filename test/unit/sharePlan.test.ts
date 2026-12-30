@@ -345,3 +345,32 @@ describe("filterBundle with patient goals", () => {
     expect(kept).toHaveLength(pco.entry?.length ?? 0);
   });
 });
+
+describe("CarePlans", () => {
+  // Synthetic, de-identified data only.
+  const bundle: fhirR4.Bundle = {
+    resourceType: "Bundle",
+    type: "collection",
+    entry: [
+      { fullUrl: "resource:0", resource: { resourceType: "Patient" } as fhirR4.Patient },
+      {
+        fullUrl: "resource:1",
+        resource: {
+          resourceType: "CarePlan",
+          status: "active",
+          intent: "plan",
+          subject: { reference: "resource:0" },
+        } as fhirR4.CarePlan,
+      },
+    ],
+  };
+
+  it("are shared with the action steps", () => {
+    expect(sectionsWithData(bundle).has("actionSteps")).toBe(true);
+    const types = (b: fhirR4.Bundle) => (b.entry ?? []).map((e) => e.resource?.resourceType);
+    expect(types(filterBundle(bundle, ALL_SELECTED))).toContain("CarePlan");
+    expect(types(filterBundle(bundle, { ...ALL_SELECTED, actionSteps: false }))).not.toContain(
+      "CarePlan",
+    );
+  });
+});

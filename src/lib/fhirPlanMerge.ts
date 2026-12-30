@@ -15,7 +15,8 @@ type Resource = fhirR4.Resource & Record<string, unknown>;
 
 /**
  * Whether a resource belongs in a Personal Health Plan: the Patient, Goals, Observations
- * (MAP, Well-Being Signs, readiness, GAS, ...), ServiceRequests tied to a goal (action steps),
+ * (MAP, Well-Being Signs, readiness, GAS, ...), CarePlans and ServiceRequests tied to a goal
+ * (action plans and steps),
  * and the Conditions and medications the plan can be shared with. Other resources in an EHR
  * export, such as lab orders, are not part of the plan.
  */
@@ -27,6 +28,7 @@ export function isPlanResource(r: fhirR4.Resource | undefined): boolean {
     case "Condition":
     case "MedicationRequest":
     case "Medication":
+    case "CarePlan":
       return true;
     case "ServiceRequest":
       return ((r as fhirR4.ServiceRequest).extension ?? []).some((e) => e.url === PERTAINS_TO_GOAL);
@@ -166,6 +168,7 @@ function codeKey(r: fhirR4.Observation): string {
  * Merge plan bundles into one bundle, earlier bundles winning on duplicates:
  * - one Patient is kept (the first), and references to the others point at it;
  * - Goals with the same description text are merged into the first one;
+ * - a CarePlan for the same goals, status, intent and title as one already kept is dropped;
  * - an Observation with the same code, day and value as one already kept is dropped, e.g. a score
  *   restated in a coaching note that the EHR also recorded. For an Observation about one goal
  *   (readiness, barrier, GAS) the goal must match too;
@@ -241,13 +244,25 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
     if (!panel || depth > 3) return key;
     return `${key}<${observationKey(panel, src, depth + 1) ?? ""}`;
   };
+  const carePlanKey = (cp: fhirR4.CarePlan, src: number) => {
+    const goals = (cp.goal ?? [])
+      .map((g) => (g.reference ? (resolve(refMaps[src], g.reference) ?? g.reference) : ""))
+      .sort()
+      .join(",");
+    return `${cp.status}|${cp.intent}|${normText(cp.title)}|${goals}`;
+  };
   const seenObservations = new Set<string>();
+  const seenCarePlans = new Set<string>();
   for (const { src, entry } of rest) {
     const r = entry.resource as fhirR4.Resource;
     if (r.resourceType === "Observation") {
       const key = observationKey(entry, src);
       if (key && seenObservations.has(key)) continue;
       if (key) seenObservations.add(key);
+    } else if (r.resourceType === "CarePlan") {
+      const key = carePlanKey(r as fhirR4.CarePlan, src);
+      if (seenCarePlans.has(key)) continue;
+      seenCarePlans.add(key);
     }
     const idx = keep(r, src);
     for (const k of entryKeys(entry)) refMaps[src].set(k, idx);

@@ -129,8 +129,10 @@ That keeps the trust boundary intact: no key ships in the bundle, and a browser'
 only what that browser's user chooses to sign. The tradeoff is trust, not secrecy. Verifiers
 trust the card only as far as they trust the issuer URL the user entered and the `jwks.json`
 hosted there, so a self-signed card proves it hasn't been altered, not that Mountain Lotus
-issued it. The browser signer is the default. The service is offered as a second choice when
-`VITE_SHC_CREATE_URL` is set, and not at all without it.
+issued it. Reading a card (`lib/shcFile.ts`) is the reverse: decode each credential's bundle,
+check its signature against this browser's key or the issuer's JWKS, and load the plan either
+way, with a warning when it isn't verified. The browser signer is the default. The service is
+offered as a second choice when `VITE_SHC_CREATE_URL` is set, and not at all without it.
 
 ## Quality measures follow the PCO IG's CQL
 

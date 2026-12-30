@@ -243,3 +243,50 @@ describe("patientsDiffer", () => {
     expect(patientsDiffer(jordan, { ...jordan, birth_date: "1981-02-03" })).toBe(true);
   });
 });
+
+describe("CarePlans in a plan", () => {
+  // Synthetic, de-identified data only.
+  const withCarePlan = (goalText: string): fhirR4.Bundle => ({
+    resourceType: "Bundle",
+    type: "collection",
+    entry: [
+      { fullUrl: "urn:uuid:p", resource: { resourceType: "Patient" } as fhirR4.Patient },
+      {
+        fullUrl: "urn:uuid:g",
+        resource: {
+          resourceType: "Goal",
+          lifecycleStatus: "active",
+          description: { text: goalText },
+          subject: { reference: "urn:uuid:p" },
+        } as fhirR4.Goal,
+      },
+      {
+        fullUrl: "urn:uuid:cp",
+        resource: {
+          resourceType: "CarePlan",
+          status: "active",
+          intent: "plan",
+          subject: { reference: "urn:uuid:p" },
+          goal: [{ reference: "urn:uuid:g" }],
+        } as fhirR4.CarePlan,
+      },
+    ],
+  });
+
+  it("keeps a CarePlan, pointing at its goal in the merged bundle", () => {
+    const merged = mergePlanBundles([extractPlanBundle(withCarePlan("Walk daily"))]);
+    const cp = merged.entry?.find((e) => e.resource?.resourceType === "CarePlan")
+      ?.resource as fhirR4.CarePlan;
+    const goalUrl = merged.entry?.find((e) => e.resource?.resourceType === "Goal")?.fullUrl;
+    expect(cp.goal?.[0]?.reference).toBe(goalUrl);
+  });
+
+  it("drops a second copy of the same CarePlan, but not one for another goal", () => {
+    const same = mergePlanBundles([withCarePlan("Walk daily"), withCarePlan("Walk daily")]);
+    const other = mergePlanBundles([withCarePlan("Walk daily"), withCarePlan("Sleep by 11")]);
+    const count = (b: fhirR4.Bundle) =>
+      (b.entry ?? []).filter((e) => e.resource?.resourceType === "CarePlan").length;
+    expect(count(same)).toBe(1);
+    expect(count(other)).toBe(2);
+  });
+});

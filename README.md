@@ -141,6 +141,13 @@ The browser option needs no service, token or EHR session.
   the same issuer, host one `jwks.json` whose `keys` array holds each browser's key. Keep an old
   key there after **New key**, or cards signed with it stop verifying.
 
+**Loading a card back in.** The `/dev` bundle picker and the Clinical Notes tab's **Upload Notes**
+button also accept `.smart-health-card` files. A card holds a plan, not notes, so its resources
+are loaded as plan resources and merged with any notes and EHR data. Each card's signature is
+checked against this browser's key (for cards it signed) or the issuer's published `jwks.json`.
+A card that can't be verified still loads, with a plan warning that says why. Signing a card
+strips `meta` (including profiles) to fit a QR code, as the SMART Health Card spec requires.
+
 ## Launch modes
 
 The app has no single "home page" — where it lands depends on how it was opened:

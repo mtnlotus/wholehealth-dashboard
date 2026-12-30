@@ -82,6 +82,20 @@ async function loadOrCreate(): Promise<SigningKey> {
   return { ...stored, kid: await deriveKidFromPublicKey(stored.publicKey) };
 }
 
+/**
+ * This browser's signing key if it has one, without creating it; undefined when there is none
+ * or storage is unavailable. Used to verify cards this browser signed, with no fetch.
+ */
+export async function getStoredSigningKey(): Promise<SigningKey | undefined> {
+  try {
+    if (typeof indexedDB === "undefined") return undefined;
+    const stored = await run<StoredKey | undefined>("readonly", (s) => s.get(KEY_ID));
+    return stored && { ...stored, kid: await deriveKidFromPublicKey(stored.publicKey) };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Discard this browser's key. The next card gets a new key and kid; older cards stop verifying. */
 export async function resetSigningKey(): Promise<void> {
   await run("readwrite", (s) => s.delete(KEY_ID));
