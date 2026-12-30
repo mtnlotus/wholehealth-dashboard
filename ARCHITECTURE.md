@@ -3,7 +3,8 @@
 ## Role in the platform
 
 `wholehealth-dashboard` is the clinician/coach-facing surface of Whole Health Cards. It doesn't
-parse notes or sign health cards itself — it orchestrates the two services that do:
+sign health cards with the Mountain Lotus key itself — it orchestrates the two services that do
+(cards can also be [self-signed in the browser](#signing-in-the-browser-a-second-per-user-signer)):
 
 ```
 EHR (Epic / Oracle Health/ VA) ──SMART launch──▶ wholehealth-dashboard
@@ -116,6 +117,20 @@ each EHR's standard published keys and carry a `iss` that supports JWKS discover
 EHRs' access tokens (e.g. Epic's) use unpublished signing keys that `shc-services` couldn't
 verify. Practically, this means a user never has to separately authenticate to get a health card
 — the EHR launch is the only login.
+
+## Signing in the browser: a second, per-user signer
+
+`useCreateSHC` takes a signer. `"service"` posts to `shc-services`, which signs with the Mountain
+Lotus issuer key. `"local"` signs in the page (`services/localShcSigner.ts`, using the same
+`kill-the-clipboard` `SHCIssuer` as `shc-services`) with a key from `lib/localSigningKey.ts`.
+
+The local key is generated per browser and stored in IndexedDB as a non-extractable `CryptoKey`.
+That keeps the trust boundary intact: no key ships in the bundle, and a browser's key can sign
+only what that browser's user chooses to sign. The tradeoff is trust, not secrecy. Verifiers
+trust the card only as far as they trust the issuer URL the user entered and the `jwks.json`
+hosted there, so a self-signed card proves it hasn't been altered, not that Mountain Lotus
+issued it. The browser signer is the default. The service is offered as a second choice when
+`VITE_SHC_CREATE_URL` is set, and not at all without it.
 
 ## Data fetching: React Query over `fhirclient`
 

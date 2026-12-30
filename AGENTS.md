@@ -76,6 +76,9 @@ src/
   backend-services / confidential-client flows the EHR integration requires; don't add new
   secrets to the client bundle without understanding that they will be visible to anyone who
   opens dev tools.
+- **Browser-signed cards use a per-browser key only.** `lib/localSigningKey.ts` generates a
+  non-extractable ES256 key in IndexedDB. Never replace it with a shared signing key from a
+  `VITE_*` variable or a committed file — anyone could then sign cards as that issuer.
 - **Don't fetch health records without a SMART scope for them.** Requested scopes live in
   `src/config/fhirServers.ts` (`DEFAULT_PATIENT_SMART_SCOPE` /
   `DEFAULT_PRACTITIONER_SMART_SCOPE`) — add a resource's scope there before adding a hook that

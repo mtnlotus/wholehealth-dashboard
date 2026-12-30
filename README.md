@@ -35,8 +35,10 @@ Open `http://localhost:5173/dev` for the standalone developer view, which runs t
 (sample FHIR bundle or uploaded notes → PHP → SMART Health Card) without a live EHR connection or
 any SMART launch parameters.
 
-Without an EHR launch there is no token for `shc-services`, so to generate a SMART Health Card
-from `/dev`, run `shc-services` locally with `pnpm dev:noauth` (token checks off, refused outside
+To generate a SMART Health Card from `/dev` with no service at all, choose **Signed by: This
+browser (self-signed)** in **Share Health Plan** (see [Signing cards in the browser](#signing-cards-in-the-browser)).
+To use the Mountain Lotus signer instead: without an EHR launch there is no token for
+`shc-services`, so run `shc-services` locally with `pnpm dev:noauth` (token checks off, refused outside
 `NODE_ENV=development`) and point `VITE_SHC_CREATE_URL` at it (`http://localhost:3000`). Only the
 dev server sends tokenless requests; production builds require an EHR session. The FHIR Bundle
 option of **Share Health Plan** needs no service at all.
@@ -91,7 +93,7 @@ Copy [`.env.example`](.env.example) to `.env.local` and fill in the values for y
 | `VITE_SMART_CLIENT_ID` | SMART on FHIR client ID registered with the EHR (or vendor sandbox). |
 | `VITE_SMART_PRIVATE_KEY_JWK` | Set to use the SMART Backend Services (client credentials) flow — token exchange happens in-page, no EHR redirect. Leave empty to use the standard Authorization Code flow instead (`smartLaunch()` redirects to the EHR; `CallbackPage` completes it). |
 | `VITE_FHIR_ISS` | Default FHIR server base URL, used by `/dev` and `/patient` when no `iss` launch parameter is present. |
-| `VITE_SHC_CREATE_URL` | Base URL of a running [`shc-services`](https://github.com/mtnlotus/shc-services) instance. In dev, the Vite proxy also forwards `/api/shc` → `http://localhost:3000/shc`. |
+| `VITE_SHC_CREATE_URL` | Base URL of a running [`shc-services`](https://github.com/mtnlotus/shc-services) instance. In dev, the Vite proxy also forwards `/api/shc` → `http://localhost:3000/shc`, so `VITE_SHC_CREATE_URL=/api` uses a local instance with no CORS setup. Optional: when unset, cards can only be signed in the browser. |
 | `VITE_AZURE_CLIENT_ID` / `VITE_AZURE_TENANT_ID` / `VITE_AZURE_CLIENT_SECRET` | Azure Entra ID app registration used to obtain the bearer token `shc-services` expects. |
 | `VITE_SHC_SCOPE` | OAuth scope requested for the `shc-services` token, e.g. `api://<client-id>/.default`. |
 | `VITE_PDF_FUNCTION_URL` | URL of the PDF-generation function used to render the Personal Health Plan PDF (a separate deployed service — not part of this repo). |
@@ -101,6 +103,26 @@ Copy [`.env.example`](.env.example) to `.env.local` and fill in the values for y
 layout), Vite automatically aliases the `coach-notes` import to that local source instead of the
 published `github:mtnlotus/coach-notes` dependency — see `vite.config.ts` / `vitest.config.ts`.
 No setup needed; it's detected by file existence.
+
+## Signing cards in the browser
+
+**Share Health Plan** signs a SMART Health Card with a key held only in the current browser (the
+default) or, when `VITE_SHC_CREATE_URL` is set, with the Mountain Lotus service (`shc-services`).
+The browser option needs no service, token or EHR session.
+
+- **The key.** On first use the dashboard generates an ES256 (P-256) key pair with WebCrypto and
+  stores it in IndexedDB. The private key is non-extractable: the browser can sign with it, but no
+  script can read it out. Clearing the site's data deletes it. **New key** replaces it.
+- **The issuer URL.** A card's `iss` is the issuer URL you enter (https; http only for
+  localhost). It's remembered in this browser.
+- **Verification.** SMART Health Card readers fetch `<issuer URL>/.well-known/jwks.json` to check
+  the signature. Download this browser's `jwks.json` from the dialog and host it there with
+  `Access-Control-Allow-Origin: *`. Until it's hosted, a card scans and shows its contents but
+  reads as unverified. Readers that rely on a trust directory (such as the VCI directory) will
+  also show a self-signed issuer as untrusted.
+- **Several browsers, one issuer.** Each browser has its own key. To sign from more than one under
+  the same issuer, host one `jwks.json` whose `keys` array holds each browser's key. Keep an old
+  key there after **New key**, or cards signed with it stop verifying.
 
 ## Launch modes
 

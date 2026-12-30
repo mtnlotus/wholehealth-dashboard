@@ -1,13 +1,30 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { useMutation } from "@tanstack/react-query";
+import { signSmartHealthCardLocally } from "../services/localShcSigner";
 import { createSmartHealthCard } from "../services/shcClient";
 import { useAppStore } from "../store/appStore";
+
+/** Who signs the card: the shc-services Mountain Lotus key, or this browser's own key. */
+export type ShcSigner = "service" | "local";
+
+/** shc-services is configured for this build. Without it, cards can only be signed locally. */
+export const serviceSigningAvailable = Boolean(import.meta.env.VITE_SHC_CREATE_URL);
+
+export interface CreateSHCRequest {
+  bundle: fhirR4.Bundle;
+  signer: ShcSigner;
+  /** Issuer URL for a locally signed card; required when signer is "local". */
+  issuerUrl?: string;
+}
 
 export function useCreateSHC() {
   const smartClient = useAppStore((s) => s.smartClient);
 
   return useMutation({
-    mutationFn: async (bundle: fhirR4.Bundle) => {
+    mutationFn: async ({ bundle, signer, issuerUrl }: CreateSHCRequest) => {
+      // Signed in this browser: no service call, no token, works with or without an EHR.
+      if (signer === "local") return signSmartHealthCardLocally(bundle, issuerUrl ?? "");
+
       // Use the active EHR session token — no Azure client secret needed.
       // shc-services validates this token against the EHR's published JWKS.
       // Prefer the ID token over the access token for shc-services auth.
@@ -24,7 +41,7 @@ export function useCreateSHC() {
         // Production builds never take this path.
         if (import.meta.env.DEV) return createSmartHealthCard(bundle);
         throw new Error(
-          "No active EHR session. Launch from an EHR to generate a SMART Health Card.",
+          "No active EHR session. Launch from an EHR, or sign the card in this browser instead.",
         );
       }
 

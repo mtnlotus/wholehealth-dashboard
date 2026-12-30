@@ -1,8 +1,9 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeDisplay } from "../../components/QRCodeDisplay";
-import { useCreateSHC } from "../../hooks/useCreateSHC";
+import { type ShcSigner, useCreateSHC } from "../../hooks/useCreateSHC";
 import { downloadBundle, toShareableBundle } from "../../lib/fhirExport";
+import { getIssuerUrl, normalizeIssuerUrl } from "../../lib/localSigningKey";
 import {
   ALL_SELECTED,
   SECTIONS,
@@ -15,6 +16,7 @@ import {
   withoutDanglingReferences,
 } from "../../lib/sharePlan";
 import { type CreateSHCResponse, IssuerNotTrustedError } from "../../services/shcClient";
+import { SignerPicker, defaultSigner } from "./SignerPicker";
 
 // ─── Download helper ──────────────────────────────────────────────────────────
 function downloadSHC(verifiableCredential: string[]): void {
@@ -196,7 +198,10 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
   const [format, setFormat] = useState<ShareFormat>("shc");
   const [selections, setSelections] = useState<SectionSelections>(ALL_SELECTED);
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
+  const [signer, setSigner] = useState<ShcSigner>(defaultSigner);
+  const [issuerUrl, setIssuerUrlState] = useState(getIssuerUrl);
   const { mutate, isPending, error, reset } = useCreateSHC();
+  const canGenerate = signer === "service" || normalizeIssuerUrl(issuerUrl) !== null;
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Close on Escape
@@ -208,20 +213,20 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
     return () => document.removeEventListener("keydown", handler);
   }, [onClose]);
 
+  // A card made under other choices no longer matches what's on screen
+  function clearResult() {
+    setShcResult(null);
+    reset();
+  }
+
   function toggle(key: keyof SectionSelections, value: boolean) {
     setSelections((prev) => ({ ...prev, [key]: value }));
-    // Reset previous result when selections change
-    if (shcResult) {
-      setShcResult(null);
-      reset();
-    }
+    clearResult();
   }
 
   function handleGenerate() {
     const filtered = withoutDanglingReferences(filterBundle(fhirBundle, selections, ehrEntries));
-    mutate(filtered, {
-      onSuccess: (result) => setShcResult(result),
-    });
+    mutate({ bundle: filtered, signer, issuerUrl }, { onSuccess: setShcResult });
   }
 
   function handleDownloadBundle() {
@@ -318,6 +323,21 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
         {/* Scrollable body */}
         <div style={{ overflowY: "auto", flex: 1, padding: "0 1.25rem" }}>
           <FormatPicker value={format} onChange={setFormat} />
+          {format === "shc" && (
+            <SignerPicker
+              signer={signer}
+              onSignerChange={(value) => {
+                setSigner(value);
+                clearResult();
+              }}
+              issuerUrl={issuerUrl}
+              onIssuerUrlChange={(value) => {
+                setIssuerUrlState(value);
+                clearResult();
+              }}
+              onKeyChange={clearResult}
+            />
+          )}
           <div style={{ paddingTop: "0.5rem", paddingBottom: "0.5rem" }}>
             {planSections.map(renderSection)}
           </div>
@@ -467,16 +487,17 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
               <button
                 type="button"
                 onClick={handleGenerate}
-                disabled={isPending}
+                disabled={isPending || !canGenerate}
+                title={canGenerate ? undefined : "Set an issuer URL to sign in this browser"}
                 style={{
                   padding: "0.5rem 1.25rem",
                   borderRadius: "var(--radius-md)",
                   border: "none",
-                  background: isPending ? "#6aab78" : "var(--color-active-badge)",
+                  background: isPending || !canGenerate ? "#6aab78" : "var(--color-active-badge)",
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 700,
-                  cursor: isPending ? "wait" : "pointer",
+                  cursor: isPending ? "wait" : canGenerate ? "pointer" : "not-allowed",
                   fontFamily: "inherit",
                   transition: "background 0.15s",
                 }}

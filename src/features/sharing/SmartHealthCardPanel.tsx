@@ -2,7 +2,9 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import { useState } from "react";
 import { QRCodeDisplay } from "../../components/QRCodeDisplay";
 import { IssuerNotTrustedError, type CreateSHCResponse } from "../../services/shcClient";
-import { useCreateSHC } from "../../hooks/useCreateSHC";
+import { type ShcSigner, useCreateSHC } from "../../hooks/useCreateSHC";
+import { getIssuerUrl, normalizeIssuerUrl } from "../../lib/localSigningKey";
+import { SignerPicker, defaultSigner } from "./SignerPicker";
 
 interface Props {
   fhirBundle: fhirR4.Bundle;
@@ -20,11 +22,19 @@ function downloadSmartHealthCard(verifiableCredential: string[]): void {
 }
 
 export function SmartHealthCardPanel({ fhirBundle }: Props) {
-  const { mutate, isPending, error } = useCreateSHC();
+  const { mutate, isPending, error, reset } = useCreateSHC();
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
+  const [signer, setSigner] = useState<ShcSigner>(defaultSigner);
+  const [issuerUrl, setIssuerUrlState] = useState(getIssuerUrl);
+  const canGenerate = signer === "service" || normalizeIssuerUrl(issuerUrl) !== null;
+
+  function clearResult() {
+    setShcResult(null);
+    reset();
+  }
 
   function handleGenerate() {
-    mutate(fhirBundle, {
+    mutate({ bundle: fhirBundle, signer, issuerUrl }, {
       onSuccess: (result) => setShcResult(result),
     });
   }
@@ -33,8 +43,21 @@ export function SmartHealthCardPanel({ fhirBundle }: Props) {
     <section style={{ marginBottom: "2rem" }}>
       <h3>SMART Health Card</h3>
       <p>Generate a verifiable, shareable health card.</p>
+      <SignerPicker
+        signer={signer}
+        onSignerChange={(value) => {
+          setSigner(value);
+          clearResult();
+        }}
+        issuerUrl={issuerUrl}
+        onIssuerUrlChange={(value) => {
+          setIssuerUrlState(value);
+          clearResult();
+        }}
+        onKeyChange={clearResult}
+      />
       <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-        <button type="button" onClick={handleGenerate} disabled={isPending}>
+        <button type="button" onClick={handleGenerate} disabled={isPending || !canGenerate}>
           {isPending ? "Generating…" : "Generate Health Card"}
         </button>
         {shcResult && (
