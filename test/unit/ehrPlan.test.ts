@@ -56,13 +56,18 @@ const clinicalGoal = {
 } as fhirR4.Goal;
 
 describe("minimalPatient", () => {
-  it("keeps only the id, name, gender and birth date", () => {
+  it("keeps only the id, name, gender and birth date (and death, when recorded)", () => {
     const p = minimalPatient({
       ...patient,
       identifier: [{ value: "MRN-1" }],
       address: [{ city: "X" }],
     } as fhirR4.Patient);
     expect(Object.keys(p).sort()).toEqual(["birthDate", "gender", "id", "name", "resourceType"]);
+  });
+
+  it("keeps whether the patient has died, for the quality measures", () => {
+    const p = minimalPatient({ ...patient, deceasedDateTime: "2026-01-15" } as fhirR4.Patient);
+    expect(p.deceasedDateTime).toBe("2026-01-15");
   });
 });
 

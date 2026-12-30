@@ -2,6 +2,7 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import type { PhpData } from "coach-notes";
 import type Client from "fhirclient/lib/Client";
 import { create } from "zustand";
+import { withTestBirthDate, withTestPatientBirthDate } from "../lib/testBirthDate";
 
 export type LaunchMode = "smart" | "patient" | "standalone" | null;
 
@@ -24,6 +25,9 @@ interface AppState {
   uploadedDocRefs: fhirR4.DocumentReference[];
   // IDs of notes that have already been auto-parsed (persists across tab navigation)
   autoProcessedNoteIds: Set<string>;
+  // /dev only: give a patient with no birth date a test one (see lib/testBirthDate.ts)
+  fillTestBirthDate: boolean;
+  setFillTestBirthDate: (on: boolean) => void;
   setLaunchMode: (mode: LaunchMode) => void;
   setSmartClient: (client: Client) => void;
   setPhpData: (data: PhpData) => void;
@@ -52,12 +56,25 @@ export const useAppStore = create<AppState>((set) => ({
   loadedPlanBundle: null,
   uploadedDocRefs: [],
   autoProcessedNoteIds: new Set(),
+  fillTestBirthDate: false,
   selectedNoteIds: new Set(),
   setSelectedNoteIds: (ids) => set({ selectedNoteIds: ids }),
   setLaunchMode: (mode) => set({ launchMode: mode }),
   setSmartClient: (client) => set({ smartClient: client }),
-  setPhpData: (data) => set({ phpData: data }),
-  setFhirBundle: (bundle) => set({ fhirBundle: bundle }),
+  setPhpData: (data) =>
+    set((s) => ({ phpData: fillsTestBirthDate(s) ? withTestPatientBirthDate(data) : data })),
+  setFhirBundle: (bundle) =>
+    set((s) => ({ fhirBundle: fillsTestBirthDate(s) ? withTestBirthDate(bundle) : bundle })),
+  // Also fills in the plan already loaded, so ticking the option after loading works too
+  setFillTestBirthDate: (on) =>
+    set((s) => {
+      if (!on || isEhrLaunch(s.launchMode)) return { fillTestBirthDate: on };
+      return {
+        fillTestBirthDate: on,
+        phpData: s.phpData && withTestPatientBirthDate(s.phpData),
+        fhirBundle: s.fhirBundle && withTestBirthDate(s.fhirBundle),
+      };
+    }),
   setPlanWarnings: (warnings) => set({ planWarnings: warnings }),
   // A newly loaded bundle replaces the notes source, so its notes are auto-parsed afresh.
   setStandaloneBundle: (refs, cache) =>
@@ -86,6 +103,13 @@ export const useAppStore = create<AppState>((set) => ({
       loadedPlanBundle: null,
       uploadedDocRefs: [],
       autoProcessedNoteIds: new Set(),
+      fillTestBirthDate: false,
       selectedNoteIds: new Set(),
     }),
 }));
+
+/** Launched from an EHR (practitioner or patient), so the data is real, never test data. */
+export const isEhrLaunch = (mode: LaunchMode) => mode === "smart" || mode === "patient";
+
+// Test data only (/dev, or /app opened without a launch), never an EHR launch
+const fillsTestBirthDate = (s: AppState) => s.fillTestBirthDate && !isEhrLaunch(s.launchMode);

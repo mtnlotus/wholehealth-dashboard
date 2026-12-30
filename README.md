@@ -33,7 +33,9 @@ pnpm dev
 
 Open `http://localhost:5173/dev` for the standalone developer view, which runs the full pipeline
 (sample FHIR bundle or uploaded notes → PHP → SMART Health Card) without a live EHR connection or
-any SMART launch parameters.
+any SMART launch parameters. The example notes are de-identified and have no birth date; tick
+**Add a test birth date** on `/dev` to give such a patient one (today, 45 years ago) so the
+age-based quality measures can be scored. It never applies to an EHR launch.
 
 To generate a SMART Health Card from `/dev` with no service at all, choose **Signed by: This
 browser (self-signed)** in **Share Health Plan** (see [Signing cards in the browser](#signing-cards-in-the-browser)).
@@ -103,6 +105,21 @@ Copy [`.env.example`](.env.example) to `.env.local` and fill in the values for y
 layout), Vite automatically aliases the `coach-notes` import to that local source instead of the
 published `github:mtnlotus/coach-notes` dependency — see `vite.config.ts` / `vitest.config.ts`.
 No setup needed; it's detected by file existence.
+
+## Quality measures
+
+The Summary tab scores the plan against NCQA's three Person-Centered Outcome measures, for the
+24 months ending today (NCQA uses 12; the longer period fits the test data):
+
+1. **Goal Identification:** a person-centered goal started in the period, with a GAS or PROM
+   measure, a baseline score and an action plan.
+2. **Goal Follow-up:** a GAS or PROM score 2 weeks to 6 months after that goal started.
+3. **Goal Achievement:** the latest follow-up score is GAS 0 (Expected) or better, or meets the
+   goal's PROM target.
+
+Each measure shows Met, Not met, Not yet due, Missing data, Excluded or N/A, with what's missing
+and a per-goal checklist. The logic is in `src/lib/pcoMeasures.ts` and follows the PCO IG's CQL;
+see [ARCHITECTURE.md](ARCHITECTURE.md#quality-measures-follow-the-pco-igs-cql) for where it differs.
 
 ## Signing cards in the browser
 

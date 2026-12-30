@@ -31,13 +31,19 @@ export interface EhrPlanInputs {
   notesGoals?: fhirR4.Goal[];
 }
 
-/** The EHR Patient, minimized to what a shared plan needs (no MRN, address or contacts). */
+/**
+ * The EHR Patient, minimized to what a shared plan and the quality measures need: no MRN,
+ * address or contacts.
+ */
 export function minimalPatient(p: fhirR4.Patient): fhirR4.Patient {
   const out: fhirR4.Patient = { resourceType: "Patient" } as fhirR4.Patient;
   if (p.id) out.id = p.id;
   if (p.name) out.name = p.name;
   if (p.gender) out.gender = p.gender;
   if (p.birthDate) out.birthDate = p.birthDate;
+  // Kept for the quality measures' exclusion of patients who died in the measurement period
+  if (p.deceasedBoolean !== undefined) out.deceasedBoolean = p.deceasedBoolean;
+  if (p.deceasedDateTime) out.deceasedDateTime = p.deceasedDateTime;
   return out;
 }
 

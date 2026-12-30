@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { FileUploadFallback } from "../features/notes/FileUploadFallback";
 import { SampleBundleLoader } from "../features/notes/SampleBundleLoader";
+import { TestBirthDateOption } from "../features/notes/TestBirthDateOption";
 import { useAppStore } from "../store/appStore";
 
 /**
@@ -68,6 +69,8 @@ export function DevPage() {
           }
         />
       </section>
+
+      <TestBirthDateOption style={{ marginTop: "1rem" }} />
     </main>
   );
 }

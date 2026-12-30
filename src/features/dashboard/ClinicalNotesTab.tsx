@@ -20,6 +20,7 @@ import { useAppStore } from "../../store/appStore";
 import { useSmartScopes } from "../../hooks/useSmartScopes";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileUploadFallback } from "../notes/FileUploadFallback";
+import { TestBirthDateOption } from "../notes/TestBirthDateOption";
 import { SampleBundleLoader } from "../notes/SampleBundleLoader";
 
 const NOTE_TYPES = ["All Types", "Progress Note", "Consult Note", "Discharge Summary"] as const;
@@ -668,6 +669,9 @@ export function ClinicalNotesTab() {
           ↑ Upload Notes
         </button>
       </div>
+
+      {/* /dev only: a stand-in birth date for de-identified test notes */}
+      <TestBirthDateOption />
 
       {/* Upload error */}
       {uploadError && (

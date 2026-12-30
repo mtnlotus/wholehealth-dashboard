@@ -132,6 +132,32 @@ hosted there, so a self-signed card proves it hasn't been altered, not that Moun
 issued it. The browser signer is the default. The service is offered as a second choice when
 `VITE_SHC_CREATE_URL` is set, and not at all without it.
 
+## Quality measures follow the PCO IG's CQL
+
+`lib/pcoMeasures.ts` evaluates NCQA's Person-Centered Outcome measures for the loaded patient,
+following the PCO IG's CQL (`GoalAttainmentLogic`, `GoalIdentificationMeasure`,
+`GoalFollowUpMeasure` in HL7/pco-ig `input/cql`). The measures report percentages across a
+population. For one patient, each measure gets a status and the data elements behind it, so a
+coach can see what to record next rather than just a failing score.
+
+Where it departs from the CQL, and why:
+
+- **Action plans.** The CQL counts only a `CarePlan` that lists the goal. coach-notes writes action
+  steps as short-term `Goal`s that may carry no link to a long-term goal, so any short-term goal in
+  the plan counts as the action plan for every goal, whatever its dates or status. A
+  `ServiceRequest` whose `pertainsToGoal` extension points at the goal also counts. Short-term
+  goals are action steps, not measured goals.
+- **Goal Achievement has no CQL.** Following the IG's GAS guidance ("Expected (0) or better by the
+  follow-up visit"), a goal is achieved when its latest follow-up score is GAS 0 or better from
+  either rater, or a PROM value that meets the goal's target and comparator. A PROM goal with no
+  target value is reported as missing data.
+- **Not checked:** complex care need (a TODO in the CQL too), hospice and long-term care can't be
+  told from plan data and are assumed. Death in the period is checked from `Patient.deceased[x]`,
+  which `minimalPatient` keeps for this reason.
+- **Measurement period:** the 24 months ending today (`MEASUREMENT_PERIOD_MONTHS`), rather than a
+  reporting year, so the dashboard always shows current status. NCQA uses 12 months; 24 keeps the
+  test data's dates in range.
+
 ## Data fetching: React Query over `fhirclient`
 
 Each FHIR resource type has one hook (`usePatient`, `useGoals`, `useConditions`,

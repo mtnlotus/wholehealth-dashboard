@@ -7,7 +7,9 @@ import { GaugeArc } from "../../components/GaugeArc";
 import type { TabId } from "../../components/PatientHeader";
 import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
+import { evaluatePcoMeasures } from "../../lib/pcoMeasures";
 import { useAppStore } from "../../store/appStore";
+import { QualityMeasuresCard } from "./QualityMeasuresCard";
 
 // SNOMED code for "What Matters Most" / MAP observation (must match fhir-builder.ts)
 const SNOMED_SYSTEM = "http://snomed.info/sct";
@@ -184,6 +186,12 @@ export function SummaryTab({ onTabChange }: Props) {
     return dates[0] ?? phpData?.session_date;
   }, [fhirBundle, phpData?.session_date]);
 
+  // NCQA Person-Centered Outcome measures, from the plan's FHIR resources
+  const pcoMeasures = useMemo(
+    () => (fhirBundle ? evaluatePcoMeasures(fhirBundle) : null),
+    [fhirBundle],
+  );
+
   if (!phpData) {
     return (
       <div style={{ padding: "2rem 1.25rem" }}>
@@ -292,6 +300,11 @@ export function SummaryTab({ onTabChange }: Props) {
               <EmptyState message="No Well-Being Signs recorded." />
             )}
           </div>
+
+          {/* NCQA Person-Centered Outcome measures */}
+          {pcoMeasures && (
+            <QualityMeasuresCard report={pcoMeasures} cardStyle={card} labelStyle={sectionLabel} />
+          )}
 
           {/* Strengths & Values */}
           {phpData.strengths && phpData.strengths.length > 0 && (

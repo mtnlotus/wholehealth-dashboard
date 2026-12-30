@@ -1,0 +1,246 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { fhirR4 } from "@smile-cdr/fhirts";
+import { describe, expect, it } from "vitest";
+import { type MeasureStatus, evaluatePcoMeasures } from "../../src/lib/pcoMeasures";
+
+// Synthetic, de-identified data only.
+const TODAY = new Date("2026-06-30T12:00:00Z");
+const PCO = "http://hl7.org/fhir/us/pco/StructureDefinition/";
+const GOAL_TYPE = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/goal-type";
+
+const patient = (extra: Partial<fhirR4.Patient> = {}): fhirR4.Patient =>
+  ({ resourceType: "Patient", id: "p1", birthDate: "1970-01-01", ...extra }) as fhirR4.Patient;
+
+const goal = (id: string, startDate: string | undefined, extra: Partial<fhirR4.Goal> = {}) =>
+  ({
+    resourceType: "Goal",
+    id,
+    meta: { profile: [`${PCO}pco-gas-goal-profile`] },
+    lifecycleStatus: "active",
+    description: { text: `Goal ${id}` },
+    subject: { reference: "Patient/p1" },
+    category: [{ coding: [{ system: GOAL_TYPE, code: "long-term" }] }],
+    ...(startDate && { startDate }),
+    ...extra,
+  }) as fhirR4.Goal;
+
+const step = (id: string, startDate: string) =>
+  goal(id, startDate, { category: [{ coding: [{ system: GOAL_TYPE, code: "short-term" }] }] });
+
+const GAS_CODE = { "-1": "LA34483-0", "0": "LA34481-4", "1": "LA34480-6" } as const;
+
+const gas = (goalId: string, date: string, level: -1 | 0 | 1, extra = {}) =>
+  ({
+    resourceType: "Observation",
+    status: "final",
+    code: { coding: [{ system: "http://loinc.org", code: "107333-7" }] },
+    focus: [{ reference: `Goal/${goalId}` }],
+    effectiveDateTime: date,
+    valueCodeableConcept: { coding: [{ system: "http://loinc.org", code: GAS_CODE[level] }] },
+    ...extra,
+  }) as fhirR4.Observation;
+
+const gad7 = (goalId: string, date: string, value: number) =>
+  ({
+    resourceType: "Observation",
+    status: "final",
+    code: { coding: [{ system: "http://loinc.org", code: "70274-6" }] },
+    focus: [{ reference: `Goal/${goalId}` }],
+    effectiveDateTime: date,
+    valueQuantity: { value },
+  }) as fhirR4.Observation;
+
+const carePlan = (goalId: string) =>
+  ({
+    resourceType: "CarePlan",
+    status: "active",
+    intent: "plan",
+    subject: { reference: "Patient/p1" },
+    goal: [{ reference: `Goal/${goalId}` }],
+  }) as fhirR4.CarePlan;
+
+const bundle = (...resources: fhirR4.Resource[]): fhirR4.Bundle => ({
+  resourceType: "Bundle",
+  type: "collection",
+  entry: resources.map((resource, i) => ({ fullUrl: `resource:${i}`, resource })),
+});
+
+const statuses = (b: fhirR4.Bundle): MeasureStatus[] =>
+  evaluatePcoMeasures(b, TODAY).measures.map((m) => m.status);
+
+describe("evaluatePcoMeasures", () => {
+  it("meets all three measures with a baseline, a follow-up at Expected, and an action step", () => {
+    const report = evaluatePcoMeasures(
+      bundle(
+        patient(),
+        goal("g1", "2026-03-01"),
+        step("s1", "2026-03-01"),
+        gas("g1", "2026-03-01", -1),
+        gas("g1", "2026-04-01", 0),
+      ),
+      TODAY,
+    );
+    expect(report.period).toEqual({ start: "2024-06-30", end: "2026-06-30" });
+    expect(report.age).toBe(54); // at the period start, as the CQL measures it
+    expect(report.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+    expect(report.goals[0]).toMatchObject({
+      method: "GAS",
+      actionPlan: "1 short-term goal",
+      windowStart: "2026-03-15",
+      windowEnd: "2026-08-30",
+      baseline: { date: "2026-03-01", label: "GAS -1 (Less than expected)" },
+      followUp: { date: "2026-04-01", label: "GAS 0 (Expected outcome)" },
+      achieved: true,
+    });
+  });
+
+  it("counts any short-term goal as the action plan, whatever its dates or status", () => {
+    const late = { ...step("s1", "2026-06-01"), lifecycleStatus: "cancelled" } as fhirR4.Goal;
+    const b = bundle(patient(), goal("g1", "2026-03-01"), late, gas("g1", "2026-03-01", 0));
+    expect(evaluatePcoMeasures(b, TODAY).goals[0]?.actionPlan).toBe("1 short-term goal");
+  });
+
+  it("counts a CarePlan that lists the goal as its action plan", () => {
+    const b = bundle(
+      patient(),
+      goal("g1", "2026-03-01"),
+      carePlan("g1"),
+      gas("g1", "2026-03-01", 0),
+      gas("g1", "2026-04-01", 1),
+    );
+    expect(statuses(b)).toEqual(["met", "met", "met"]);
+    expect(evaluatePcoMeasures(b, TODAY).goals[0]?.actionPlan).toBe("CarePlan");
+  });
+
+  it("says what's missing for Goal Identification", () => {
+    const report = evaluatePcoMeasures(
+      bundle(patient(), goal("g1", "2026-03-01"), gas("g1", "2026-03-20", 0)),
+      TODAY,
+    );
+    expect(report.measures[0]?.status).toBe("missing-data");
+    expect(report.measures[0]?.reasons).toEqual([
+      "Missing an action plan (CarePlan, ServiceRequest or short-term goal)",
+      "Missing a baseline GAS or PROM score before Mar 15, 2026",
+    ]);
+    expect(report.measures[1]?.status).toBe("missing-data");
+  });
+
+  it("needs a goal start date", () => {
+    const report = evaluatePcoMeasures(bundle(patient(), goal("g1", undefined)), TODAY);
+    expect(report.measures[0]?.reasons).toContain("Missing goal start date");
+  });
+
+  it("needs the patient's birth date", () => {
+    const report = evaluatePcoMeasures(bundle(patient({ birthDate: undefined })), TODAY);
+    expect(report.measures.every((m) => m.status === "missing-data")).toBe(true);
+    expect(report.measures[0]?.reasons).toEqual(["Patient birth date"]);
+  });
+
+  it("isn't due yet when follow-up hasn't opened", () => {
+    const b = bundle(
+      patient(),
+      goal("g1", "2026-06-25"),
+      step("s1", "2026-06-25"),
+      gas("g1", "2026-06-25", -1),
+    );
+    const report = evaluatePcoMeasures(b, TODAY);
+    expect(report.measures.map((m) => m.status)).toEqual(["met", "not-yet-due", "not-yet-due"]);
+    expect(report.measures[1]?.summary).toBe("Follow-up window opens Jul 9, 2026.");
+  });
+
+  it("isn't met when follow-up closed with no score", () => {
+    const b = bundle(
+      patient(),
+      goal("g1", "2025-08-01"),
+      step("s1", "2025-08-01"),
+      gas("g1", "2025-08-01", -1),
+    );
+    expect(statuses(b)).toEqual(["met", "not-met", "not-met"]);
+  });
+
+  it("judges achievement by the latest follow-up score", () => {
+    const base = [patient(), goal("g1", "2025-08-01"), step("s1", "2025-08-01")];
+    const b = bundle(
+      ...base,
+      gas("g1", "2025-08-01", -1),
+      gas("g1", "2025-09-01", 0),
+      gas("g1", "2025-10-01", -1),
+    );
+    expect(statuses(b)).toEqual(["met", "met", "not-met"]);
+  });
+
+  it("checks a PROM score against the goal's target and comparator", () => {
+    const promGoal = (comparator?: "<=" | "<", value?: number) =>
+      goal("g1", "2026-03-01", {
+        meta: { profile: [`${PCO}pco-prom-goal-profile`] },
+        target: [
+          {
+            measure: { coding: [{ system: "http://loinc.org", code: "70274-6" }] },
+            ...(value !== undefined && { detailQuantity: { value, comparator } }),
+          },
+        ],
+      } as Partial<fhirR4.Goal>);
+    const scores = [gad7("g1", "2026-03-01", 15), gad7("g1", "2026-05-01", 10)];
+
+    const met = evaluatePcoMeasures(
+      bundle(patient(), promGoal("<=", 10), step("s1", "2026-03-01"), ...scores),
+      TODAY,
+    );
+    expect(met.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+    expect(met.goals[0]?.method).toBe("PROM");
+
+    const below = bundle(patient(), promGoal("<", 10), step("s1", "2026-03-01"), ...scores);
+    expect(statuses(below)[2]).toBe("not-yet-due"); // window open until 2026-08-30
+
+    const noTarget = evaluatePcoMeasures(
+      bundle(patient(), promGoal(), step("s1", "2026-03-01"), ...scores),
+      TODAY,
+    );
+    expect(noTarget.measures[2]?.status).toBe("missing-data");
+    expect(noTarget.measures[2]?.reasons[0]).toMatch(/PROM target value/);
+  });
+
+  it("doesn't apply under 18 and excludes a patient who died in the period", () => {
+    expect(statuses(bundle(patient({ birthDate: "2010-01-01" })))).toEqual([
+      "not-applicable",
+      "not-applicable",
+      "not-applicable",
+    ]);
+    expect(statuses(bundle(patient({ deceasedDateTime: "2026-01-15" })))[0]).toBe("excluded");
+  });
+
+  it("ignores scores entered in error and goals that started before the period", () => {
+    const b = bundle(
+      patient(),
+      goal("g1", "2026-03-01"),
+      step("s1", "2026-03-01"),
+      gas("g1", "2026-03-01", -1, { status: "entered-in-error" }),
+    );
+    expect(statuses(b)[0]).toBe("missing-data");
+
+    const old = bundle(patient(), goal("g1", "2024-01-01"), step("s1", "2024-01-01"));
+    expect(evaluatePcoMeasures(old, TODAY).measures[0]?.status).toBe("not-met");
+  });
+
+  it("follows the PCO IG examples, including Type/id references", () => {
+    const examples = JSON.parse(
+      readFileSync(resolve(__dirname, "../pco-examples/pco-examples-transaction.json"), "utf-8"),
+    ) as fhirR4.Bundle;
+    const report = evaluatePcoMeasures(examples, new Date("2025-08-01T00:00:00Z"));
+    const [gasGoal, promGoal] = [
+      report.goals.find((g) => g.method?.startsWith("GAS")),
+      report.goals.find((g) => g.method === "PROM"),
+    ];
+    // The social-connections goal: CarePlan, GAS baseline Feb 15, follow-up 0 on Apr 17
+    expect(gasGoal).toMatchObject({
+      actionPlan: "CarePlan",
+      baseline: { date: "2025-02-15" },
+      followUp: { date: "2025-04-17", label: "GAS 0 (Expected outcome)" },
+      achieved: true,
+    });
+    // The anxiety goal has no action plan in the examples, so it can't count
+    expect(promGoal?.actionPlan).toBeUndefined();
+    expect(report.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+  });
+});
