@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { type ShcSigner, serviceSigningAvailable } from "../../hooks/useCreateSHC";
+import {
+  type ShcSigner,
+  serviceIssuerName,
+  serviceSigningAvailable,
+} from "../../hooks/useCreateSHC";
 import {
   exportPublicJwks,
   getOrCreateSigningKey,
@@ -38,8 +42,10 @@ const SIGNERS: { key: ShcSigner; label: string; description: string }[] = [
   },
   {
     key: "service",
-    label: "Mountain Lotus service",
-    description: "Signed by the Mountain Lotus WellBeing issuer",
+    label: "Hosted service",
+    description: serviceIssuerName
+      ? `Signed by the ${serviceIssuerName} issuer`
+      : "Signed by the configured SMART Health Card service",
   },
 ];
 

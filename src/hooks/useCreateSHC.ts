@@ -4,11 +4,14 @@ import { signSmartHealthCardLocally } from "../services/localShcSigner";
 import { createSmartHealthCard } from "../services/shcClient";
 import { useAppStore } from "../store/appStore";
 
-/** Who signs the card: the shc-services Mountain Lotus key, or this browser's own key. */
+/** Who signs the card: the hosted shc-services issuer's key, or this browser's own key. */
 export type ShcSigner = "service" | "local";
 
 /** shc-services is configured for this build. Without it, cards can only be signed locally. */
 export const serviceSigningAvailable = Boolean(import.meta.env.VITE_SHC_CREATE_URL);
+
+/** The hosted service's issuer, as the share dialog names it (VITE_SHC_SERVICE_NAME). */
+export const serviceIssuerName = import.meta.env.VITE_SHC_SERVICE_NAME?.trim() || undefined;
 
 export interface CreateSHCRequest {
   bundle: fhirR4.Bundle;

@@ -5,7 +5,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { useBinaryContent } from "../../hooks/useBinaryContent";
 import { useDocumentReferences } from "../../hooks/useDocumentReferences";
 import { useSmartClient } from "../../hooks/useSmartClient";
-import { buildEhrPlanBundle, fetchEhrPlanInputs } from "../../lib/ehrPlan";
+import { fetchEhrPlan } from "../../lib/ehrPlan";
 import { combinePlan, extractPlanBundle, mergePlanBundles } from "../../lib/fhirPlanMerge";
 import { fhirRequest } from "../../lib/fhirRequest";
 import { filesToDocumentReferences } from "../../lib/uploadedNoteHelpers";
@@ -508,36 +508,25 @@ export function ClinicalNotesTab() {
       // scores) are merged with the notes, the EHR's copy winning
       let ehrPlanBundle: fhirR4.Bundle | null = null;
       if (client && patientId) {
-        let pt: fhirR4.Patient | undefined;
-        try {
-          pt = await fhirRequest<fhirR4.Patient>(client, `Patient/${patientId}`);
-          const name = pt.name?.[0];
-          if (name) {
-            phpData.patient = {
-              family: name.family ?? "",
-              given: name.given ?? [],
-              birth_date: pt.birthDate,
-            };
-          }
-        } catch {
-          // Non-fatal
-        }
         const notesGoals = (fhirBundle.entry ?? [])
           .map((e) => e.resource)
           .filter((r): r is fhirR4.Goal => r?.resourceType === "Goal");
-        const inputs = await fetchEhrPlanInputs(
+        const ehr = await fetchEhrPlan(
           (url) => fhirRequest(client, url),
           patientId,
           notesGoals,
-          {
-            goals: hasResourceScope("Goal"),
-            observations: hasResourceScope("Observation"),
-            carePlans: hasResourceScope("CarePlan"),
-            serviceRequests: hasResourceScope("ServiceRequest"),
-            iss: client.state.serverUrl,
-          },
+          hasResourceScope,
+          client.state.serverUrl,
         );
-        ehrPlanBundle = buildEhrPlanBundle({ ...inputs, patient: pt });
+        const name = ehr.patient?.name?.[0];
+        if (name) {
+          phpData.patient = {
+            family: name.family ?? "",
+            given: name.given ?? [],
+            birth_date: ehr.patient?.birthDate,
+          };
+        }
+        ehrPlanBundle = ehr.bundle;
       }
 
       // Merge with the EHR's plan resources and any loaded from a FHIR bundle (/dev)

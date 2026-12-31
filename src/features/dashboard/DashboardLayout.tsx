@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { PatientHeader, type TabId } from "../../components/PatientHeader";
 import { PlanWarnings } from "../../components/PlanWarnings";
+import { useEhrPlan } from "../../hooks/useEhrPlan";
 import { AssessmentsTab } from "./AssessmentsTab";
 import { ClinicalNotesTab } from "./ClinicalNotesTab";
 import { HealthInventoryTab } from "./HealthInventoryTab";
@@ -27,6 +28,8 @@ export function DashboardLayout() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const activeTab: TabId = isValidTab(rawTab) ? rawTab : "notes";
+  // The EHR's own plan resources load at launch, with or without coaching notes
+  useEhrPlan();
 
   function handleTabChange(tab: TabId) {
     setSearchParams(tab === "notes" ? {} : { tab });

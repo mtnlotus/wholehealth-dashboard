@@ -152,7 +152,7 @@ const LOINC_SYSTEM = "http://loinc.org";
 const SNOMED_SYSTEM = "http://snomed.info/sct";
 const MAP_CODE = "247751003"; // Sense of purpose (Mission, Aspiration, Purpose)
 const WBS_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
-// Mountain Lotus WellBeing app's Why Statement panel; its text lives in its members
+// A Why Statement panel (written by a companion wellbeing app); its text lives in its members
 const WHY_STATEMENT_SYSTEM = "http://mtnlotus.com/fhir/mlw/CodeSystem/reflection";
 const WHY_STATEMENT_CODE = "visionForHealth";
 const READINESS_SYSTEM =
@@ -257,7 +257,7 @@ const isLifestyleCategory = (cat: fhirR4.CodeableConcept) =>
 /**
  * Whether a Goal is a Person-Centered Outcomes goal, i.e. part of the plan: it claims a PCO goal
  * profile, has a category from the PCO concepts CodeSystem (person-centered, what-matters or
- * wellbeing), was built by coach-notes (which tags it with a Mountain Lotus goal type), or has a
+ * wellbeing), was built by coach-notes (which tags it with its goal-type CodeSystem), or has a
  * lifestyle, diet or exercise category (by text or display). Such goals join the plan from the
  * EHR, are shared as PCO Goals, and are counted by the quality measures.
  */

@@ -39,7 +39,7 @@ age-based quality measures can be scored. It never applies to an EHR launch.
 
 To generate a SMART Health Card from `/dev` with no service at all, choose **Signed by: This
 browser (self-signed)** in **Share Health Plan** (see [Signing cards in the browser](#signing-cards-in-the-browser)).
-To use the Mountain Lotus signer instead: without an EHR launch there is no token for
+To use the **Hosted service** signer instead: without an EHR launch there is no token for
 `shc-services`, so run `shc-services` locally with `pnpm dev:noauth` (token checks off, refused outside
 `NODE_ENV=development`) and point `VITE_SHC_CREATE_URL` at it (`http://localhost:3000`). Only the
 dev server sends tokenless requests; production builds require an EHR session. The FHIR Bundle
@@ -67,9 +67,10 @@ list and active `MedicationRequest`s, when those scopes are granted. Only sectio
 offered, anything marked `entered-in-error` is never shared, and references to anything left out
 of the share keep only their display.
 
-In an EHR launch, parsing notes also reads the plan resources the EHR already records (PCO Goals,
-CarePlans for those goals and the ServiceRequests they list as action steps, assessments, and
-outcome scores for the goals' measures) and merges them with the notes, the EHR's copy winning.
+In an EHR launch, the plan resources the EHR already records (PCO Goals, CarePlans for those
+goals and the ServiceRequests they list as action steps, assessments, and outcome scores for the
+goals' measures) load as soon as the dashboard opens, with or without coaching notes. Parsing
+notes reads them again and merges them with the notes, the EHR's copy winning.
 Reading these needs the `patient/CarePlan.read` and `patient/ServiceRequest.read` scopes, which
 the EHR app registration must allow (e.g. Epic's CarePlan.Search (R4) and ServiceRequest.Read
 (R4) APIs). See [ARCHITECTURE.md](ARCHITECTURE.md) for the selection rules.
@@ -100,6 +101,7 @@ Copy [`.env.example`](.env.example) to `.env.local` and fill in the values for y
 | `VITE_SMART_PRIVATE_KEY_JWK` | Set to use the SMART Backend Services (client credentials) flow — token exchange happens in-page, no EHR redirect. Leave empty to use the standard Authorization Code flow instead (`smartLaunch()` redirects to the EHR; `CallbackPage` completes it). |
 | `VITE_FHIR_ISS` | Default FHIR server base URL, used by `/dev` and `/patient` when no `iss` launch parameter is present. |
 | `VITE_SHC_CREATE_URL` | Base URL of a running [`shc-services`](https://github.com/mtnlotus/shc-services) instance. In dev, the Vite proxy also forwards `/api/shc` → `http://localhost:3000/shc`, so `VITE_SHC_CREATE_URL=/api` uses a local instance with no CORS setup. Optional: when unset, cards can only be signed in the browser. |
+| `VITE_SHC_SERVICE_NAME` | Name of the hosted service's issuer, shown under **Hosted service** in **Share Health Plan** ("Signed by the *name* issuer"). Optional. |
 | `VITE_AZURE_CLIENT_ID` / `VITE_AZURE_TENANT_ID` / `VITE_AZURE_CLIENT_SECRET` | Azure Entra ID app registration used to obtain the bearer token `shc-services` expects. |
 | `VITE_SHC_SCOPE` | OAuth scope requested for the `shc-services` token, e.g. `api://<client-id>/.default`. |
 | `VITE_PDF_FUNCTION_URL` | URL of the PDF-generation function used to render the Personal Health Plan PDF (a separate deployed service — not part of this repo). |
@@ -128,7 +130,8 @@ see [ARCHITECTURE.md](ARCHITECTURE.md#quality-measures-follow-the-pco-igs-cql) f
 ## Signing cards in the browser
 
 **Share Health Plan** signs a SMART Health Card with a key held only in the current browser (the
-default) or, when `VITE_SHC_CREATE_URL` is set, with the Mountain Lotus service (`shc-services`).
+default) or, when `VITE_SHC_CREATE_URL` is set, with a **Hosted service** (`shc-services`), named
+in the dialog by `VITE_SHC_SERVICE_NAME`.
 The browser option needs no service, token or EHR session.
 
 - **The key.** On first use the dashboard generates an ES256 (P-256) key pair with WebCrypto and

@@ -16,7 +16,7 @@ interface FhirSearchBundle {
   entry?: Array<{ resource?: fhirR4.Observation }>;
 }
 
-// Mountain Lotus WBS code system — must match fhir-builder.ts constants.
+// Well-Being Signs code system (temporary, from coach-notes) — must match fhir-builder.ts.
 export const WBS_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/well-being-signs";
 export const WBS_PANEL_CODE = "well-being-signs";
 

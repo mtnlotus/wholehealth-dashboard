@@ -3,7 +3,7 @@
 ## Role in the platform
 
 `wholehealth-dashboard` is the clinician/coach-facing surface of Whole Health Cards. It doesn't
-sign health cards with the Mountain Lotus key itself — it orchestrates the two services that do
+sign health cards with the hosted issuer's key itself — it orchestrates the two services that do
 (cards can also be [self-signed in the browser](#signing-in-the-browser-a-second-per-user-signer)):
 
 ```
@@ -77,9 +77,12 @@ for why two artifacts come out of one parse.
 
 In production the coaching notes come from the EHR (`DocumentReference`), but parts of the plan
 may already be there as structured data: PCO Goals written by another app, and assessments such
-as a GAD-7 or PHQ-9 recorded as Observations. So in an EHR launch, parsing notes also queries the
+as a GAD-7 or PHQ-9 recorded as Observations. So in an EHR launch the dashboard queries the
 patient's Goals, CarePlans, survey Observations, and Observations of every outcome measure the
-goals target (`src/lib/ehrPlan.ts`). These become an EHR plan bundle that `combinePlan` merges with the notes
+goals target (`fetchEhrPlan` in `src/lib/ehrPlan.ts`). This happens at launch, whatever tab opens
+and whether or not the patient has coaching notes (`src/hooks/useEhrPlan.ts`), so the plan, its
+sharing and the quality measures never depend on finding notes; parsing notes queries it again
+and merges it with them. These become an EHR plan bundle that `combinePlan` merges with the notes
 (`src/lib/fhirPlanMerge.ts`), the EHR's copy first. A /dev bundle loaded with `SampleBundleLoader`
 goes through the same merge, so selection works the same in both modes, by what a resource is
 rather than where it came from:
@@ -142,8 +145,8 @@ The local key is generated per browser and stored in IndexedDB as a non-extracta
 That keeps the trust boundary intact: no key ships in the bundle, and a browser's key can sign
 only what that browser's user chooses to sign. The tradeoff is trust, not secrecy. Verifiers
 trust the card only as far as they trust the issuer URL the user entered and the `jwks.json`
-hosted there, so a self-signed card proves it hasn't been altered, not that Mountain Lotus
-issued it. Reading a card (`lib/shcFile.ts`) is the reverse: decode each credential's bundle,
+hosted there, so a self-signed card proves it hasn't been altered, not that the hosted
+service's issuer issued it. Reading a card (`lib/shcFile.ts`) is the reverse: decode each credential's bundle,
 check its signature against this browser's key or the issuer's JWKS, and load the plan either
 way, with a warning when it isn't verified. The browser signer is the default. The service is
 offered as a second choice when `VITE_SHC_CREATE_URL` is set, and not at all without it.

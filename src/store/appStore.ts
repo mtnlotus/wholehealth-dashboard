@@ -28,6 +28,9 @@ interface AppState {
   uploadedDocRefs: fhirR4.DocumentReference[];
   // IDs of notes that have already been auto-parsed (persists across tab navigation)
   autoProcessedNoteIds: Set<string>;
+  // The patient whose EHR plan resources have been loaded at launch (see hooks/useEhrPlan.ts)
+  ehrPlanLoadedFor: string | null;
+  setEhrPlanLoadedFor: (patientId: string) => void;
   // /dev only: give a patient with no birth date a test one (see lib/testBirthDate.ts)
   fillTestBirthDate: boolean;
   setFillTestBirthDate: (on: boolean) => void;
@@ -60,6 +63,8 @@ export const useAppStore = create<AppState>((set) => ({
   loadedPlanWarnings: [],
   uploadedDocRefs: [],
   autoProcessedNoteIds: new Set(),
+  ehrPlanLoadedFor: null,
+  setEhrPlanLoadedFor: (patientId) => set({ ehrPlanLoadedFor: patientId }),
   fillTestBirthDate: false,
   selectedNoteIds: new Set(),
   setSelectedNoteIds: (ids) => set({ selectedNoteIds: ids }),
@@ -109,6 +114,7 @@ export const useAppStore = create<AppState>((set) => ({
       loadedPlanWarnings: [],
       uploadedDocRefs: [],
       autoProcessedNoteIds: new Set(),
+      ehrPlanLoadedFor: null,
       fillTestBirthDate: false,
       selectedNoteIds: new Set(),
     }),

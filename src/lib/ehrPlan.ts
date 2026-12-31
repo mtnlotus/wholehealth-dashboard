@@ -234,3 +234,37 @@ export async function fetchEhrPlanInputs(
 
   return { goals, observations, carePlans, serviceRequests, notesGoals };
 }
+
+/** The EHR's plan for a patient (see buildEhrPlanBundle), and the patient as the EHR records it. */
+export interface EhrPlan {
+  bundle: fhirR4.Bundle | null;
+  patient?: fhirR4.Patient;
+}
+
+/**
+ * Read the patient and the plan resources the EHR records for them, as far as the granted scopes
+ * allow. `notesGoals` are goals from coaching notes, whose outcome measures decide which PROM
+ * scores belong in the plan; with no notes, pass none. Doesn't depend on any notes being found.
+ */
+export async function fetchEhrPlan(
+  fetchJson: (url: string) => Promise<unknown>,
+  patientId: string,
+  notesGoals: fhirR4.Goal[],
+  hasResourceScope: (type: string) => boolean,
+  iss: string | undefined,
+): Promise<EhrPlan> {
+  let patient: fhirR4.Patient | undefined;
+  try {
+    patient = (await fetchJson(`Patient/${patientId}`)) as fhirR4.Patient;
+  } catch {
+    // Non-fatal: the plan's resources still load
+  }
+  const inputs = await fetchEhrPlanInputs(fetchJson as FetchPage, patientId, notesGoals, {
+    goals: hasResourceScope("Goal"),
+    observations: hasResourceScope("Observation"),
+    carePlans: hasResourceScope("CarePlan"),
+    serviceRequests: hasResourceScope("ServiceRequest"),
+    iss,
+  });
+  return { bundle: buildEhrPlanBundle({ ...inputs, patient }), patient };
+}
