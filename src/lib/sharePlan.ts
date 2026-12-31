@@ -13,6 +13,7 @@ export interface SectionSelections {
   readiness: boolean;
   outcomes: boolean;
   barriers: boolean;
+  otherAssessments: boolean;
   ehrGoals: boolean;
   conditions: boolean;
   medications: boolean;
@@ -92,6 +93,12 @@ export const SECTIONS: SectionDef[] = [
     requires: "goals",
   },
   {
+    key: "otherAssessments",
+    label: "Other Assessments",
+    description: "Other survey answers and observations, such as check-in reflections",
+    group: "plan",
+  },
+  {
     key: "ehrGoals",
     label: "Patient Goals",
     description: "Other goals in the patient's health record",
@@ -121,10 +128,17 @@ export const ALL_SELECTED: SectionSelections = {
   readiness: true,
   outcomes: true,
   barriers: true,
+  otherAssessments: true,
   ehrGoals: true,
   conditions: true,
   medications: true,
 };
+
+/**
+ * What the share dialog starts with: everything but Other Assessments, which can be many free-text
+ * answers (e.g. a question set per check-in) and rarely fit in a QR code with the rest of the plan.
+ */
+export const DEFAULT_SELECTED: SectionSelections = { ...ALL_SELECTED, otherAssessments: false };
 
 /** Whether a section will actually be shared: selected, and so is any section it requires. */
 export function isShared(sel: SectionSelections, def: SectionDef): boolean {
@@ -272,6 +286,68 @@ const refKeys = (e: fhirR4.BundleEntry): string[] => {
   return keys;
 };
 
+const PERTAINS_TO_GOAL = "http://hl7.org/fhir/StructureDefinition/resource-pertainsToGoal";
+const INACTIVE_GOAL = new Set([
+  "on-hold",
+  "completed",
+  "cancelled",
+  "rejected",
+  "entered-in-error",
+]);
+const INACTIVE_REQUEST = new Set(["on-hold", "revoked", "completed", "entered-in-error"]);
+
+/**
+ * The entries a shared plan leaves out because they are not active, matching the Personal Health
+ * Plan tab's "Active only" view:
+ * - Goals that are on hold, completed, cancelled or rejected;
+ * - ServiceRequests and CarePlans that are on hold, revoked or completed, and a CarePlan, or a
+ *   ServiceRequest by its pertainsToGoal extensions, whose goals are all left out;
+ * - Observations about a goal left out, i.e. all of whose focus references are such goals
+ *   (readiness, barriers, GAS and PROM scores for that goal).
+ */
+function inactiveEntries(entries: fhirR4.BundleEntry[]): Set<fhirR4.BundleEntry> {
+  const out = new Set<fhirR4.BundleEntry>();
+  const outKeys = new Set<string>();
+  const leaveOut = (e: fhirR4.BundleEntry) => {
+    out.add(e);
+    for (const k of refKeys(e)) outKeys.add(k);
+  };
+  const isOut = (ref: fhirR4.Reference | undefined) => {
+    const value = ref?.reference;
+    if (!value) return false;
+    const parts = value.split("/");
+    return outKeys.has(value) || (parts.length > 2 && outKeys.has(parts.slice(-2).join("/")));
+  };
+  for (const e of entries) {
+    const r = e.resource;
+    if (r?.resourceType === "Goal" && INACTIVE_GOAL.has((r as fhirR4.Goal).lifecycleStatus ?? "")) {
+      leaveOut(e);
+    } else if (
+      (r?.resourceType === "ServiceRequest" || r?.resourceType === "CarePlan") &&
+      INACTIVE_REQUEST.has((r as fhirR4.ServiceRequest | fhirR4.CarePlan).status ?? "")
+    ) {
+      leaveOut(e);
+    }
+  }
+  for (const e of entries) {
+    const r = e.resource;
+    if (out.has(e)) continue;
+    if (r?.resourceType === "CarePlan") {
+      const goals = (r as fhirR4.CarePlan).goal ?? [];
+      if (goals.length > 0 && goals.every(isOut)) out.add(e);
+    } else if (r?.resourceType === "ServiceRequest") {
+      const goals = ((r as fhirR4.ServiceRequest).extension ?? [])
+        .filter((x) => x.url === PERTAINS_TO_GOAL)
+        .map((x) => x.valueReference);
+      if (goals.length > 0 && goals.every(isOut)) out.add(e);
+    } else if (r?.resourceType === "Observation") {
+      const focus = (r as fhirR4.Observation).focus ?? [];
+      if (focus.length > 0 && focus.every(isOut)) out.add(e);
+    }
+  }
+  return out;
+}
+
 /** References to the members of MAP panels (the Why Statement's text), which follow the MAP. */
 function mapMemberRefs(entries: fhirR4.BundleEntry[]): Set<string> {
   const refs = new Set<string>();
@@ -329,7 +405,7 @@ function entrySections(
         case "barrier":
           return ["barriers"];
         default:
-          return (obs.focus ?? []).length > 0 ? ["goals"] : [];
+          return (obs.focus ?? []).length > 0 ? ["goals"] : ["otherAssessments"];
       }
     }
     default:
@@ -344,9 +420,10 @@ export function sectionsWithData(
 ): Set<keyof SectionSelections> {
   const entries = bundle.entry ?? [];
   const mapMembers = mapMemberRefs(entries);
+  const inactive = inactiveEntries(entries);
   const found = new Set<keyof SectionSelections>(["patient"]);
   for (const e of entries) {
-    if (isEnteredInError(e.resource)) continue;
+    if (isEnteredInError(e.resource) || inactive.has(e)) continue;
     for (const section of entrySections(e, mapMembers, ehrEntries)) found.add(section);
   }
   return found;
@@ -357,7 +434,10 @@ export function sectionsWithData(
  * barriers are about goals, so they are shared only with the PCO goals; so is any other
  * Observation focused on one. The members of a Why Statement panel follow the MAP; a
  * MedicationRequest's Medication follows the medications. Goals, Conditions and
- * MedicationRequests entered in error are dropped. Anything not recognized is kept.
+ * MedicationRequests entered in error are dropped, and so are goals, action steps and CarePlans
+ * that are not active, with the assessments about those goals (see inactiveEntries). An
+ * Observation of no other kind, about no goal, is in Other Assessments. Any other resource not
+ * recognized is kept.
  *
  * `ehrEntries` holds the fullUrls of entries added from the EHR query (see withEhrResources).
  */
@@ -369,9 +449,10 @@ export function filterBundle(
   const entries = bundle.entry ?? [];
   const mapMembers = mapMemberRefs(entries);
   const byKey = new Map(SECTIONS.map((def) => [def.key, def]));
+  const inactive = inactiveEntries(entries);
 
   const keep = (entry: fhirR4.BundleEntry): boolean => {
-    if (!entry.resource || isEnteredInError(entry.resource)) return false;
+    if (!entry.resource || isEnteredInError(entry.resource) || inactive.has(entry)) return false;
     const sections = entrySections(entry, mapMembers, ehrEntries);
     if (sections.length === 0 || sections.includes("patient")) return true;
     return sections.some((key) => {

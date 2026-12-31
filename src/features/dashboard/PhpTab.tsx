@@ -1,6 +1,7 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { useMemo, useState } from "react";
 import type { Goal } from "coach-notes";
+import { ActiveToggle } from "../../components/ActiveToggle";
 import { EmptyState } from "../../components/EmptyState";
 import { GasRating } from "../../components/GasRating";
 import { PromRating } from "../../components/PromRating";
@@ -10,6 +11,7 @@ import { useGoals } from "../../hooks/useGoals";
 import { useMedications } from "../../hooks/useMedications";
 import { useSmartClient } from "../../hooks/useSmartClient";
 import { useSmartScopes } from "../../hooks/useSmartScopes";
+import { planActionSteps } from "../../lib/actionSteps";
 import { isPcoGoal } from "../../lib/sharePlan";
 import { SharePlanModal } from "../sharing/SharePlanModal";
 import { useAppStore } from "../../store/appStore";
@@ -27,7 +29,7 @@ function formatGoalDate(d: string | undefined): string {
   }
 }
 
-function GoalRow({ goal }: { goal: Goal }) {
+function GoalRow({ goal, details = [] }: { goal: Goal; details?: string[] }) {
   const hasReadiness = goal.importance !== undefined || goal.confidence !== undefined;
   const startLabel = goal.start_date ? `Started ${formatGoalDate(goal.start_date)}` : null;
   const endLabel   = goal.end_date   ? `Target ${formatGoalDate(goal.end_date)}`   : null;
@@ -39,6 +41,21 @@ function GoalRow({ goal }: { goal: Goal }) {
         <span style={{ color: "var(--color-active-badge)", fontSize: 17, lineHeight: 1.1, flexShrink: 0 }}>◉</span>
         <span style={{ fontWeight: 500, fontSize: 14, lineHeight: 1.5 }}>{goal.text}</span>
       </div>
+      {details.length > 0 && (
+        <div
+          style={{
+            marginLeft: "1.5rem",
+            marginBottom: "0.4rem",
+            fontSize: 12,
+            color: "var(--color-text-muted)",
+            lineHeight: 1.5,
+          }}
+        >
+          {details.map((d) => (
+            <div key={d}>{d}</div>
+          ))}
+        </div>
+      )}
       {hasReadiness && (
         <div
           style={{
@@ -139,36 +156,64 @@ function StatusBadge({ status }: { status: string }) {
 function AccordionSection({
   title,
   badge,
+  controls,
   children,
   defaultOpen = true,
 }: {
   title: string;
   badge?: React.ReactNode;
+  /** Buttons beside the title, such as a filter; clicking them doesn't open or close the section. */
+  controls?: React.ReactNode;
   children: React.ReactNode;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const toggle = () => setOpen((o) => !o);
+  const plain: React.CSSProperties = {
+    background: "none",
+    border: "none",
+    padding: 0,
+    cursor: "pointer",
+    font: "inherit",
+  };
   return (
     <div style={card}>
-      <button
-        type="button"
+      {/* The header holds two buttons, not one around everything, so controls can sit inside it */}
+      <div
         style={{
           ...accordionHeader,
+          cursor: "default",
+          gap: "0.625rem",
           background: open ? "var(--color-bg-highlight)" : "none",
         }}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
       >
-        <span
+        <button type="button" style={plain} onClick={toggle} aria-expanded={open}>
+          <span
+            style={{
+              fontWeight: 600,
+              fontSize: 15,
+              color: open ? "var(--color-primary)" : "var(--color-text)",
+            }}
+          >
+            {title}
+          </span>
+        </button>
+        {controls}
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={toggle}
           style={{
-            fontWeight: 600,
-            fontSize: 15,
-            color: open ? "var(--color-primary)" : "var(--color-text)",
+            ...plain,
+            flex: 1,
+            alignSelf: "stretch",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "0.5rem",
           }}
         >
-          {title}
-        </span>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           {badge}
           <span
             style={{
@@ -179,8 +224,8 @@ function AccordionSection({
           >
             {open ? "∧" : "∨"}
           </span>
-        </div>
-      </button>
+        </button>
+      </div>
       {open && (
         <div
           style={{
@@ -198,6 +243,9 @@ function AccordionSection({
 export function PhpTab() {
   const phpData = useAppStore((s) => s.phpData);
   const fhirBundle = useAppStore((s) => s.fhirBundle);
+  // Each goal section shows active goals unless switched to all
+  const [longTermActiveOnly, setLongTermActiveOnly] = useState(true);
+  const [stepsActiveOnly, setStepsActiveOnly] = useState(true);
 
   // In an EHR launch, the patient's other goals (any status; PCO goals are merged into the plan
   // when notes are parsed) and active conditions and medications can be shared with the plan;
@@ -238,9 +286,17 @@ export function PhpTab() {
   const byStartDateDesc = (a: { start_date?: string }, b: { start_date?: string }) =>
     (b.start_date ?? "").localeCompare(a.start_date ?? "");
   const longTermGoals = phpData.goals.filter((g) => g.goal_type === "long-term").sort(byStartDateDesc);
-  const shortTermGoals = phpData.goals.filter((g) => g.goal_type === "short-term").sort(byStartDateDesc);
-  const activeCount = (goals: typeof longTermGoals) =>
-    goals.filter((g) => !g.lifecycle_status || !["completed", "cancelled", "on-hold"].includes(g.lifecycle_status)).length;
+  // Action steps: short-term goals and ServiceRequests for the plan's goals
+  const actionSteps = planActionSteps(phpData, fhirBundle).sort((a, b) =>
+    byStartDateDesc(a.goal, b.goal),
+  );
+  const isActiveGoal = (g: Goal) =>
+    !g.lifecycle_status || !["completed", "cancelled", "on-hold"].includes(g.lifecycle_status);
+  const activeCount = (goals: Goal[]) => goals.filter(isActiveGoal).length;
+  const shownLongTermGoals = longTermActiveOnly ? longTermGoals.filter(isActiveGoal) : longTermGoals;
+  const shownActionSteps = stepsActiveOnly
+    ? actionSteps.filter((step) => isActiveGoal(step.goal))
+    : actionSteps;
 
   return (
     <div style={{ padding: "1rem 1.25rem", maxWidth: 820, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -279,6 +335,13 @@ export function PhpTab() {
       {/* Long-term goals */}
       <AccordionSection
         title="Long-Term Goals"
+        controls={
+          <ActiveToggle
+            activeOnly={longTermActiveOnly}
+            onToggle={setLongTermActiveOnly}
+            allLabel="All goals"
+          />
+        }
         badge={
           longTermGoals.length > 0 ? (
             <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
@@ -287,11 +350,11 @@ export function PhpTab() {
           ) : undefined
         }
       >
-        {longTermGoals.length > 0 ? (
+        {shownLongTermGoals.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", paddingTop: "0.75rem" }}>
-            {longTermGoals.map((goal, i) => (
+            {shownLongTermGoals.map((goal) => (
               <div
-                key={i}
+                key={goal.text}
                 style={{
                   background: "var(--color-bg-card-warm)",
                   borderRadius: "var(--radius-md)",
@@ -304,41 +367,54 @@ export function PhpTab() {
           </div>
         ) : (
           <div style={{ paddingTop: "0.75rem" }}>
-            <EmptyState message="No long-term goals recorded." />
+            <EmptyState
+              message={
+                longTermGoals.length > 0 ? "No active long-term goals." : "No long-term goals recorded."
+              }
+            />
           </div>
         )}
       </AccordionSection>
 
-      {/* Short-term goals */}
+      {/* Action steps: short-term goals and ServiceRequests */}
       <AccordionSection
-        title="Short-Term Goals (Action Steps)"
+        title="Action Steps (Short-Term Goals)"
+        controls={
+          <ActiveToggle
+            activeOnly={stepsActiveOnly}
+            onToggle={setStepsActiveOnly}
+            allLabel="All goals"
+          />
+        }
         badge={
-          shortTermGoals.length > 0 ? (
+          actionSteps.length > 0 ? (
             <span style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-              {activeCount(shortTermGoals)} Active · {shortTermGoals.length} Total
+              {activeCount(actionSteps.map((step) => step.goal))} Active · {actionSteps.length}{" "}
+              Total
             </span>
           ) : undefined
         }
-        defaultOpen={false}
       >
-        {shortTermGoals.length > 0 ? (
+        {shownActionSteps.length > 0 ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", paddingTop: "0.75rem" }}>
-            {shortTermGoals.map((goal, i) => (
+            {shownActionSteps.map((step) => (
               <div
-                key={i}
+                key={step.key}
                 style={{
                   background: "var(--color-bg-card-warm)",
                   borderRadius: "var(--radius-md)",
                   padding: "0.875rem",
                 }}
               >
-                <GoalRow goal={goal} />
+                <GoalRow goal={step.goal} details={step.details} />
               </div>
             ))}
           </div>
         ) : (
           <div style={{ paddingTop: "0.75rem" }}>
-            <EmptyState message="No action steps recorded." />
+            <EmptyState
+              message={actionSteps.length > 0 ? "No active action steps." : "No action steps recorded."}
+            />
           </div>
         )}
       </AccordionSection>

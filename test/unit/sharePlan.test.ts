@@ -4,6 +4,7 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import { describe, expect, it } from "vitest";
 import {
   ALL_SELECTED,
+  DEFAULT_SELECTED,
   SECTIONS,
   filterBundle,
   isEnteredInError,
@@ -372,5 +373,122 @@ describe("CarePlans", () => {
     expect(types(filterBundle(bundle, { ...ALL_SELECTED, actionSteps: false }))).not.toContain(
       "CarePlan",
     );
+  });
+});
+
+describe("only active goals and action steps are shared", () => {
+  // Synthetic, de-identified data only.
+  const PERTAINS_TO_GOAL = "http://hl7.org/fhir/StructureDefinition/resource-pertainsToGoal";
+  const goal = (id: string, lifecycleStatus: string) =>
+    ({
+      resourceType: "Goal",
+      id,
+      lifecycleStatus,
+      category: [{ coding: [{ system: PCO_CONCEPTS, code: "person-centered" }] }],
+      description: { text: `Goal ${id}` },
+      subject: { reference: "Patient/p1" },
+    }) as fhirR4.Goal;
+  const request = (id: string, status: string, goalId?: string) =>
+    ({
+      resourceType: "ServiceRequest",
+      id,
+      status,
+      intent: "plan",
+      subject: { reference: "Patient/p1" },
+      extension: goalId
+        ? [{ url: PERTAINS_TO_GOAL, valueReference: { reference: `Goal/${goalId}` } }]
+        : undefined,
+    }) as fhirR4.ServiceRequest;
+  const readiness = (id: string, goalId: string) =>
+    ({
+      resourceType: "Observation",
+      id,
+      status: "final",
+      code: { text: "Importance" },
+      focus: [{ reference: `Goal/${goalId}` }],
+      subject: { reference: "Patient/p1" },
+    }) as fhirR4.Observation;
+  const carePlan = (id: string, status: string, goals: string[]) =>
+    ({
+      resourceType: "CarePlan",
+      id,
+      status,
+      intent: "plan",
+      subject: { reference: "Patient/p1" },
+      goal: goals.map((g) => ({ reference: `Goal/${g}` })),
+    }) as fhirR4.CarePlan;
+  const bundle: fhirR4.Bundle = {
+    resourceType: "Bundle",
+    type: "collection",
+    entry: [
+      { resourceType: "Patient", id: "p1" } as fhirR4.Patient,
+      goal("active", "active"),
+      goal("done", "completed"),
+      goal("held", "on-hold"),
+      goal("dropped", "cancelled"),
+      request("step", "active"),
+      request("revoked", "revoked"),
+      request("forDone", "active", "done"),
+      request("forActive", "active", "active"),
+      readiness("aboutActive", "active"),
+      readiness("aboutDone", "done"),
+      carePlan("planActive", "active", ["active", "done"]),
+      carePlan("planDone", "active", ["done"]),
+      carePlan("planCompleted", "completed", ["active"]),
+    ].map((resource) => ({ resource })),
+  };
+
+  it("leaves out inactive goals, steps, CarePlans and what is only about them", () => {
+    expect(ids(filterBundle(bundle, ALL_SELECTED))).toEqual([
+      "p1",
+      "active",
+      "step",
+      "forActive",
+      "aboutActive",
+      "planActive",
+    ]);
+  });
+
+  it("doesn't offer a section that has only inactive entries", () => {
+    const onlyDone: fhirR4.Bundle = {
+      ...bundle,
+      entry: [bundle.entry?.[0], { resource: goal("done", "completed") }] as fhirR4.BundleEntry[],
+    };
+    expect(sectionsWithData(onlyDone).has("goals")).toBe(false);
+    expect(sectionsWithData(bundle).has("goals")).toBe(true);
+  });
+});
+
+describe("Other Assessments", () => {
+  // Synthetic, de-identified data only: a free-text check-in question with no coding.
+  const reflection = {
+    resourceType: "Observation",
+    id: "reflection",
+    status: "final",
+    category: [
+      {
+        coding: [
+          { system: "http://terminology.hl7.org/CodeSystem/observation-category", code: "survey" },
+        ],
+      },
+    ],
+    code: { text: "What would you like to focus on before your next check-in?" },
+    subject: { reference: "Patient/p1" },
+    valueString: "Walking after dinner",
+  } as fhirR4.Observation;
+  const bundle: fhirR4.Bundle = {
+    resourceType: "Bundle",
+    type: "collection",
+    entry: [
+      { resource: { resourceType: "Patient", id: "p1" } as fhirR4.Patient },
+      { resource: reflection },
+    ],
+  };
+
+  it("holds Observations of no other kind, and is unchecked by default", () => {
+    expect(sectionsWithData(bundle).has("otherAssessments")).toBe(true);
+    expect(DEFAULT_SELECTED.otherAssessments).toBe(false);
+    expect(ids(filterBundle(bundle, DEFAULT_SELECTED))).toEqual(["p1"]);
+    expect(ids(filterBundle(bundle, ALL_SELECTED))).toEqual(["p1", "reflection"]);
   });
 });

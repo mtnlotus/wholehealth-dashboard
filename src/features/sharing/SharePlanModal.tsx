@@ -5,7 +5,7 @@ import { type ShcSigner, useCreateSHC } from "../../hooks/useCreateSHC";
 import { downloadBundle, toShareableBundle } from "../../lib/fhirExport";
 import { getIssuerUrl, normalizeIssuerUrl } from "../../lib/localSigningKey";
 import {
-  ALL_SELECTED,
+  DEFAULT_SELECTED,
   SECTIONS,
   type SectionDef,
   type SectionSelections,
@@ -196,7 +196,7 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
   const planSections = sections.filter((def) => def.group === "plan");
   const ehrSections = sections.filter((def) => def.group === "ehr");
   const [format, setFormat] = useState<ShareFormat>("shc");
-  const [selections, setSelections] = useState<SectionSelections>(ALL_SELECTED);
+  const [selections, setSelections] = useState<SectionSelections>(DEFAULT_SELECTED);
   const [shcResult, setShcResult] = useState<CreateSHCResponse | null>(null);
   const [signer, setSigner] = useState<ShcSigner>(defaultSigner);
   const [issuerUrl, setIssuerUrlState] = useState(getIssuerUrl);
@@ -299,7 +299,8 @@ function SharePlanDialog({ fhirBundle: planBundle, ehrResources = [], onClose }:
               Share Health Plan
             </h2>
             <p style={{ margin: "0.25rem 0 0", fontSize: 12, color: "var(--color-text-muted)" }}>
-              Choose a format and which sections of the plan to include
+              Choose a format and which sections of the plan to include. Only active goals and
+              action steps are shared.
             </p>
           </div>
           <button

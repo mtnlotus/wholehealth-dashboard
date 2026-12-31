@@ -1,5 +1,6 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { useState } from "react";
+import { ActiveToggle } from "../../components/ActiveToggle";
 import { EmptyState } from "../../components/EmptyState";
 import { useConditions } from "../../hooks/useConditions";
 import { useGoals } from "../../hooks/useGoals";
@@ -170,48 +171,7 @@ function SectionHeader({ title, total, activeOnly, onToggle }: SectionHeaderProp
         >
           {total}
         </span>
-        {/* Active only / All records toggle */}
-        <div
-          style={{
-            display: "flex",
-            borderRadius: 99,
-            border: "1px solid var(--color-border)",
-            overflow: "hidden",
-            fontSize: 12,
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => onToggle(true)}
-            style={{
-              padding: "3px 12px",
-              background: activeOnly ? "var(--color-active-badge)" : "transparent",
-              color: activeOnly ? "#fff" : "var(--color-text-muted)",
-              border: "none",
-              fontWeight: activeOnly ? 600 : 400,
-              cursor: "pointer",
-              fontSize: 12,
-            }}
-          >
-            Active only
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggle(false)}
-            style={{
-              padding: "3px 12px",
-              background: !activeOnly ? "var(--color-bg-highlight)" : "transparent",
-              color: !activeOnly ? "var(--color-primary)" : "var(--color-text-muted)",
-              border: "none",
-              borderLeft: "1px solid var(--color-border)",
-              fontWeight: !activeOnly ? 600 : 400,
-              cursor: "pointer",
-              fontSize: 12,
-            }}
-          >
-            All records
-          </button>
-        </div>
+        <ActiveToggle activeOnly={activeOnly} onToggle={onToggle} />
       </div>
     </div>
   );

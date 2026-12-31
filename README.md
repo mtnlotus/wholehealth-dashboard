@@ -131,7 +131,9 @@ The browser option needs no service, token or EHR session.
   stores it in IndexedDB. The private key is non-extractable: the browser can sign with it, but no
   script can read it out. Clearing the site's data deletes it. **New key** replaces it.
 - **The issuer URL.** A card's `iss` is the issuer URL you enter (https; http only for
-  localhost). It's remembered in this browser.
+  localhost). It's remembered in this browser. Until you enter one it is the spec's example
+  issuer, `https://spec.smarthealth.cards/examples/issuer`, which is fine for trying cards out;
+  that issuer serves only the spec's keys, so cards signed under it read as unverified.
 - **Verification.** SMART Health Card readers fetch `<issuer URL>/.well-known/jwks.json` to check
   the signature. Download this browser's `jwks.json` from the dialog and host it there with
   `Access-Control-Allow-Origin: *`. Until it's hosted, a card scans and shows its contents but

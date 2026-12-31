@@ -93,9 +93,15 @@ rather than where it came from:
   joins if it focuses on a goal or measures one of a goal's `target.measure` codes, from 90 days
   before the goal started (its baseline) onward. The merge then links it to that goal, when only
   one goal matches. A PHQ-9 screening from years before any goal stays out.
+- **Action steps** are short-term goals and `ServiceRequest`s for the plan's goals: a request
+  whose `pertainsToGoal` extension points at a goal, or one a `CarePlan` for a goal lists as an
+  activity (`src/lib/actionSteps.ts`). The Summary and Personal Health Plan tabs list them
+  together as "Action Steps (Short-Term Goals)"; a request shows its code, status, dates,
+  frequency and the goals it supports.
 - **Duplicates:** an Observation with the same code, day and value as one already kept is
   dropped, e.g. a score a note restates. Goal-specific assessments must also match on the goal,
-  and panel members on their panel.
+  and panel members on their panel. A CarePlan for the same goals, or a ServiceRequest with the
+  same code, status, intent and date, is kept once.
 - The EHR Patient is minimized to name, gender and birth date. Anything `entered-in-error` is
   left out.
 

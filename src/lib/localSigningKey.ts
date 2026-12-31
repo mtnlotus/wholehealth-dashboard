@@ -126,12 +126,19 @@ export function normalizeIssuerUrl(input: string): string | null {
   return trimmed;
 }
 
+/**
+ * The issuer URL the share dialog starts with until one is entered: the SMART Health Cards spec's
+ * example issuer. It hosts only the spec's own keys, so a card signed in this browser under it
+ * won't verify elsewhere; enter an issuer that serves this browser's jwks.json for that.
+ */
+export const DEFAULT_ISSUER_URL = "https://spec.smarthealth.cards/examples/issuer";
+
 // Storage can be blocked (e.g. in a sandboxed EHR iframe); the issuer URL then lasts the session.
 export function getIssuerUrl(): string {
   try {
-    return localStorage.getItem(ISSUER_STORAGE_KEY) ?? "";
+    return localStorage.getItem(ISSUER_STORAGE_KEY) ?? DEFAULT_ISSUER_URL;
   } catch {
-    return "";
+    return DEFAULT_ISSUER_URL;
   }
 }
 

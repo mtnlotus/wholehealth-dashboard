@@ -7,6 +7,7 @@ import { GaugeArc } from "../../components/GaugeArc";
 import type { TabId } from "../../components/PatientHeader";
 import { PromRating } from "../../components/PromRating";
 import { ReadinessBar } from "../../components/ScoreBar";
+import { planActionSteps } from "../../lib/actionSteps";
 import { evaluatePcoMeasures } from "../../lib/pcoMeasures";
 import { useAppStore } from "../../store/appStore";
 import { QualityMeasuresCard } from "./QualityMeasuresCard";
@@ -58,7 +59,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 // ─── Goal row (side-by-side readiness bars + dates) ──────────────────────────
-function GoalRow({ goal }: { goal: Goal }) {
+function GoalRow({ goal, details = [] }: { goal: Goal; details?: string[] }) {
   const status = goal.lifecycle_status ?? "active";
   const hasReadiness = goal.importance !== undefined || goal.confidence !== undefined;
 
@@ -84,6 +85,22 @@ function GoalRow({ goal }: { goal: Goal }) {
         </span>
         <span style={{ fontWeight: 500, fontSize: 14, lineHeight: 1.5 }}>{goal.text}</span>
       </div>
+
+      {details.length > 0 && (
+        <div
+          style={{
+            marginLeft: "1.5rem",
+            marginBottom: "0.4rem",
+            fontSize: 12,
+            color: "var(--color-text-muted)",
+            lineHeight: 1.5,
+          }}
+        >
+          {details.map((d) => (
+            <div key={d}>{d}</div>
+          ))}
+        </div>
+      )}
 
       {/* Readiness row */}
       {hasReadiness && (
@@ -211,7 +228,10 @@ export function SummaryTab({ onTabChange }: Props) {
   const activeGoals = (type: string) =>
     phpData.goals.filter((g) => g.goal_type === type && isActive(g)).sort(byStartDateDesc);
   const longTermGoals = activeGoals("long-term");
-  const shortTermGoals = activeGoals("short-term");
+  // Active action steps: short-term goals and ServiceRequests for the plan's goals
+  const actionSteps = planActionSteps(phpData, fhirBundle)
+    .filter((step) => isActive(step.goal))
+    .sort((a, b) => byStartDateDesc(a.goal, b.goal));
   const wbs = phpData.wbs;
 
   return (
@@ -358,13 +378,13 @@ export function SummaryTab({ onTabChange }: Props) {
             )}
           </div>
 
-          {/* Short-term goals */}
+          {/* Action steps: short-term goals and ServiceRequests */}
           <div style={card}>
-            <div style={sectionLabel}>Short-Term Goals (Action Steps)</div>
-            {shortTermGoals.length > 0 ? (
+            <div style={sectionLabel}>Action Steps (Short-Term Goals)</div>
+            {actionSteps.length > 0 ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
-                {shortTermGoals.map((goal, i) => (
-                  <div key={`${goal.goal_type}:${goal.text}`}>
+                {actionSteps.map((step, i) => (
+                  <div key={step.key}>
                     {i > 0 && (
                       <hr
                         style={{
@@ -374,7 +394,7 @@ export function SummaryTab({ onTabChange }: Props) {
                         }}
                       />
                     )}
-                    <GoalRow goal={goal} />
+                    <GoalRow goal={step.goal} details={step.details} />
                   </div>
                 ))}
               </div>

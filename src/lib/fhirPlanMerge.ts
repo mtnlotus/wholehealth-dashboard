@@ -16,7 +16,7 @@ type Resource = fhirR4.Resource & Record<string, unknown>;
 /**
  * Whether a resource belongs in a Personal Health Plan: the Patient, Goals, Observations
  * (MAP, Well-Being Signs, readiness, GAS, ...), CarePlans and ServiceRequests tied to a goal
- * (action plans and steps),
+ * (action plans and steps; see planEntryFilter for requests a CarePlan lists),
  * and the Conditions and medications the plan can be shared with. Other resources in an EHR
  * export, such as lab orders, are not part of the plan.
  */
@@ -37,6 +37,28 @@ export function isPlanResource(r: fhirR4.Resource | undefined): boolean {
   }
 }
 
+/**
+ * A test for which of a bundle's entries belong in a plan: plan resources (isPlanResource), and
+ * ServiceRequests that a CarePlan in the bundle lists as an activity, which need not say which
+ * goal they pertain to since the CarePlan does.
+ */
+export function planEntryFilter(bundle: fhirR4.Bundle | null | undefined) {
+  const activities = new Set<string>();
+  for (const e of bundle?.entry ?? []) {
+    if (e.resource?.resourceType !== "CarePlan") continue;
+    for (const a of (e.resource as fhirR4.CarePlan).activity ?? []) {
+      const ref = a.reference?.reference;
+      if (!ref) continue;
+      activities.add(ref);
+      const parts = ref.split("/");
+      if (parts.length > 2) activities.add(parts.slice(-2).join("/"));
+    }
+  }
+  return (e: fhirR4.BundleEntry) =>
+    isPlanResource(e.resource) ||
+    (e.resource?.resourceType === "ServiceRequest" && entryKeys(e).some((k) => activities.has(k)));
+}
+
 /** Whether a bundle carries plan content beyond a bare Patient. */
 export function hasPlanResources(bundle: fhirR4.Bundle | null | undefined): boolean {
   return (bundle?.entry ?? []).some(
@@ -50,7 +72,7 @@ export function extractPlanBundle(bundle: fhirR4.Bundle): fhirR4.Bundle | null {
   return {
     resourceType: "Bundle",
     type: "collection",
-    entry: (bundle.entry ?? []).filter((e) => isPlanResource(e.resource)),
+    entry: (bundle.entry ?? []).filter(planEntryFilter(bundle)),
   } as fhirR4.Bundle;
 }
 
@@ -169,6 +191,8 @@ function codeKey(r: fhirR4.Observation): string {
  * - one Patient is kept (the first), and references to the others point at it;
  * - Goals with the same description text are merged into the first one;
  * - a CarePlan for the same goals, status, intent and title as one already kept is dropped;
+ * - a ServiceRequest with the same code, status, intent and authored date as one already kept is
+ *   dropped, and references to it point at the one kept;
  * - an Observation with the same code, day and value as one already kept is dropped, e.g. a score
  *   restated in a coaching note that the EHR also recorded. For an Observation about one goal
  *   (readiness, barrier, GAS) the goal must match too;
@@ -192,9 +216,10 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
   const goalIdxByText = new Map<string, number>();
   const rest: { src: number; entry: fhirR4.BundleEntry }[] = [];
   bundles.forEach((bundle, src) => {
+    const inPlan = planEntryFilter(bundle);
     for (const entry of bundle?.entry ?? []) {
       const r = entry.resource;
-      if (!r || !isPlanResource(r)) continue;
+      if (!r || !inPlan(entry)) continue;
       let idx: number;
       if (r.resourceType === "Patient") {
         idx = patientIdx ??= keep(r, src);
@@ -251,8 +276,13 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
       .join(",");
     return `${cp.status}|${cp.intent}|${normText(cp.title)}|${goals}`;
   };
+  const serviceRequestKey = (sr: fhirR4.ServiceRequest) => {
+    const code = (sr.code?.coding ?? []).map((c) => `${c.system}|${c.code}`).sort().join(",");
+    return `${code || normText(sr.code?.text)}|${sr.status}|${sr.intent}|${sr.authoredOn ?? ""}`;
+  };
   const seenObservations = new Set<string>();
   const seenCarePlans = new Set<string>();
+  const seenServiceRequests = new Map<string, number>();
   for (const { src, entry } of rest) {
     const r = entry.resource as fhirR4.Resource;
     if (r.resourceType === "Observation") {
@@ -263,6 +293,18 @@ export function mergePlanBundles(bundles: (fhirR4.Bundle | null | undefined)[]):
       const key = carePlanKey(r as fhirR4.CarePlan, src);
       if (seenCarePlans.has(key)) continue;
       seenCarePlans.add(key);
+    } else if (r.resourceType === "ServiceRequest") {
+      // A request already kept takes this one's references, e.g. from its CarePlan
+      const key = serviceRequestKey(r as fhirR4.ServiceRequest);
+      const existing = seenServiceRequests.get(key);
+      if (existing !== undefined) {
+        for (const k of entryKeys(entry)) refMaps[src].set(k, existing);
+        continue;
+      }
+      const idx = keep(r, src);
+      seenServiceRequests.set(key, idx);
+      for (const k of entryKeys(entry)) refMaps[src].set(k, idx);
+      continue;
     }
     const idx = keep(r, src);
     for (const k of entryKeys(entry)) refMaps[src].set(k, idx);
