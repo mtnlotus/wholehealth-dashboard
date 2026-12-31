@@ -15,6 +15,12 @@ import { isEnteredInError, isGasObservation, isPcoGoal } from "./sharePlan";
  *   pertainsToGoal extension points at it, or any short-term goal in the plan. Short-term goals
  *   (coach-notes' action steps) may carry no link to a long-term goal, so their presence is
  *   taken as the plan for every goal.
+ * - GAS scores are told apart by code, as the CQL's dates alone don't: only a score coded as the
+ *   GAS baseline (LOINC 112296-9) is a baseline, and every other GAS score is a follow-up. PROM
+ *   scores have no baseline code, so the date decides, as in the CQL.
+ * - A GAS baseline score is optional. When a GAS goal has none, its baseline is taken to be -1
+ *   (Less than expected) on the goal's start date, so a GAS goal never lacks a baseline. A goal
+ *   measured only by PROM still needs a PROM score before follow-up opens.
  * - Measure 3 has no CQL. A goal is achieved when its latest follow-up score is GAS 0 (Expected)
  *   or better, from either rater, or a PROM value that meets the goal's target.
  * - Complex care need, hospice and long-term care can't be told from this data and aren't checked.
@@ -42,7 +48,12 @@ export interface ScoreSummary {
   date: string;
   /** e.g. "GAS 0 (Expected outcome)" or "GAD-7 9". */
   label: string;
+  /** No score was recorded; this is the assumed GAS baseline of -1. */
+  assumed?: boolean;
 }
+
+/** The GAS baseline assumed when a GAS goal has no baseline score. */
+export const ASSUMED_GAS_BASELINE = -1;
 
 /** How one person-centered (long-term) goal fares against each measure's data elements. */
 export interface GoalEvaluation {
@@ -77,6 +88,8 @@ const LOINC = "http://loinc.org";
 const GOAL_TYPE_SYSTEM = "http://mtnlotus.com/fhir/whole-health-cards/CodeSystem/goal-type";
 const PERTAINS_TO_GOAL = "http://hl7.org/fhir/StructureDefinition/resource-pertainsToGoal";
 const GAS_TARGET_MEASURE = "107332-9";
+/** LOINC code of a GAS baseline score; every other GAS score is a follow-up. */
+export const GAS_BASELINE_CODE = "112296-9";
 /** Follow-up opens 2 weeks after a goal starts and closes 26 weeks after (the CQL's default). */
 export const FOLLOW_UP_START_DAYS = 14;
 export const FOLLOW_UP_END_DAYS = 182;
@@ -189,6 +202,10 @@ interface Score {
   date: string;
   kind: "GAS" | "PROM";
 }
+
+const isGasBaseline = (s: Score) =>
+  s.kind === "GAS" &&
+  codings(s.obs.code).some((c) => c.system === LOINC && c.code === GAS_BASELINE_CODE);
 
 function scoreLabel(s: Score): string {
   if (s.kind === "GAS") {
@@ -316,12 +333,17 @@ export function evaluatePcoMeasures(
     if (steps > 0) plans.push(`${steps} short-term goal${steps === 1 ? "" : "s"}`);
 
     const inPeriod = (s: Score) => within(s.date, period.start, period.end);
+    // A GAS baseline must carry the baseline code; any other GAS score is a follow-up
     const baseline = windowStart
-      ? scores.find((s) => inPeriod(s) && s.date < windowStart)
+      ? scores.find(
+          (s) => inPeriod(s) && s.date < windowStart && (s.kind === "PROM" || isGasBaseline(s)),
+        )
       : undefined;
     const followUps =
       windowStart && windowEnd
-        ? scores.filter((s) => inPeriod(s) && within(s.date, windowStart, windowEnd))
+        ? scores.filter(
+            (s) => inPeriod(s) && within(s.date, windowStart, windowEnd) && !isGasBaseline(s),
+          )
         : [];
     const latest = followUps.at(-1);
 
@@ -333,7 +355,15 @@ export function evaluatePcoMeasures(
       actionPlan: plans.length ? plans.join(", ") : undefined,
       windowStart,
       windowEnd,
-      baseline: summarize(baseline),
+      baseline:
+        summarize(baseline) ??
+        (hasGAS && start
+          ? {
+              date: start,
+              label: `GAS ${ASSUMED_GAS_BASELINE} (${GAS_LEVELS[ASSUMED_GAS_BASELINE]?.display}), assumed`,
+              assumed: true,
+            }
+          : undefined),
       followUp: summarize(latest),
     };
     if (latest) {
@@ -395,12 +425,11 @@ function missingForIdentification(g: GoalEvaluation, period: { start: string }):
     missing.push(`goal start date on or after ${formatDay(period.start)}`);
   if (!g.method) missing.push("a GAS or PROM measure for the goal");
   if (!g.actionPlan) missing.push("an action plan (CarePlan, ServiceRequest or short-term goal)");
+  // A GAS goal always has a baseline (recorded, or assumed to be -1), so only a goal measured by
+  // PROM alone can lack one
   if (!g.baseline) {
-    missing.push(
-      g.windowStart
-        ? `a baseline GAS or PROM score before ${formatDay(g.windowStart)}`
-        : "a baseline GAS or PROM score",
-    );
+    const what = g.method === "PROM" ? "a baseline PROM score" : "a baseline GAS or PROM score";
+    missing.push(g.windowStart ? `${what} before ${formatDay(g.windowStart)}` : what);
   }
   return missing;
 }

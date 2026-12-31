@@ -149,6 +149,14 @@ Where it departs from the CQL, and why:
   the plan counts as the action plan for every goal, whatever its dates or status. A
   `ServiceRequest` whose `pertainsToGoal` extension points at the goal also counts. Short-term
   goals are action steps, not measured goals.
+- **GAS baseline vs follow-up is decided by code.** Only a GAS score coded as the baseline
+  (LOINC 112296-9) counts as a baseline, and every other GAS score (practitioner, patient or
+  caregiver follow-up) counts as a follow-up, whatever its date. The CQL tells them apart by
+  date alone. PROM scores have no baseline code, so for them the date still decides.
+- **A GAS baseline score is optional.** A GAS goal with no baseline score is taken to start at -1
+  (Less than expected) on its start date, so it never lacks a baseline; the goal checklist shows
+  it as assumed. A goal measured only by PROM still needs a PROM score before follow-up opens.
+  This matters for coach-notes, which codes every GAS rating as a follow-up.
 - **Goal Achievement has no CQL.** Following the IG's GAS guidance ("Expected (0) or better by the
   follow-up visit"), a goal is achieved when its latest follow-up score is GAS 0 or better from
   either rater, or a PROM value that meets the goal's target and comparator. A PROM goal with no
