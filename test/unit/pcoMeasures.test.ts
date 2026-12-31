@@ -56,13 +56,13 @@ const gad7 = (goalId: string, date: string, value: number) =>
     valueQuantity: { value },
   }) as fhirR4.Observation;
 
-const carePlan = (goalId: string) =>
+const carePlan = (...goalIds: string[]) =>
   ({
     resourceType: "CarePlan",
     status: "active",
     intent: "plan",
     subject: { reference: "Patient/p1" },
-    goal: [{ reference: `Goal/${goalId}` }],
+    goal: goalIds.map((id) => ({ reference: `Goal/${id}` })),
   }) as fhirR4.CarePlan;
 
 const bundle = (...resources: fhirR4.Resource[]): fhirR4.Bundle => ({
@@ -148,6 +148,20 @@ describe("evaluatePcoMeasures", () => {
     );
     expect(statuses(b)).toEqual(["met", "met", "met"]);
     expect(evaluatePcoMeasures(b, TODAY).goals[0]?.actionPlan).toBe("CarePlan");
+  });
+
+  it("counts one CarePlan as the action plan for every goal it lists", () => {
+    const b = bundle(
+      patient(),
+      goal("g1", "2026-03-01"),
+      goal("g2", "2026-03-15"),
+      carePlan("g1", "g2"),
+      gas("g1", "2026-04-01", 0),
+      gas("g2", "2026-04-15", 1),
+    );
+    const report = evaluatePcoMeasures(b, TODAY);
+    expect(report.goals.map((g) => g.actionPlan)).toEqual(["CarePlan", "CarePlan"]);
+    expect(report.measures[0]?.status).toBe("met");
   });
 
   it("says what's missing for Goal Identification", () => {
@@ -280,25 +294,31 @@ describe("evaluatePcoMeasures", () => {
     const examples = JSON.parse(
       readFileSync(resolve(__dirname, "../pco-examples/pco-examples-transaction.json"), "utf-8"),
     ) as fhirR4.Bundle;
-    const report = evaluatePcoMeasures(examples, new Date("2025-08-01T00:00:00Z"));
-    const [gasGoal, promGoal] = [
-      report.goals.find((g) => g.method?.startsWith("GAS")),
-      report.goals.find((g) => g.method === "PROM"),
-    ];
-    // The social-connections goal: CarePlan, GAS baseline Feb 15, follow-up 0 on Apr 17
-    expect(gasGoal).toMatchObject({
+    const today = new Date("2025-08-01T00:00:00Z");
+    const report = evaluatePcoMeasures(examples, today);
+    const promGoal = report.goals.find((g) => g.method === "PROM");
+    const gasGoals = report.goals.filter((g) => g.method === "GAS");
+
+    // The anxiety goal has the CarePlan, a GAD-7 baseline of 15 and a follow-up of 10, which
+    // doesn't meet its target of under 10; follow-up stays open until Oct 21
+    expect(promGoal).toMatchObject({
       actionPlan: "CarePlan",
-      baseline: { date: "2025-02-15" },
+      baseline: { date: "2025-04-22", label: "GAD-7 15" },
+      followUp: { date: "2025-07-15", label: "GAD-7 10" },
+      achieved: false,
+    });
+    // The social-connections goal (with GAS extensions) shares the CarePlan and reaches Expected
+    expect(gasGoals[0]).toMatchObject({
+      actionPlan: "CarePlan",
       followUp: { date: "2025-04-17", label: "GAS 0 (Expected outcome)" },
       achieved: true,
     });
-    // The anxiety goal has no action plan in the examples, so it can't count
-    expect(promGoal?.actionPlan).toBeUndefined();
     expect(report.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
 
-    // The same examples loaded as the app loads a plan keep their CarePlan, and score the same
+    // Loaded as the app loads a plan, the CarePlan is kept and the measures are the same
     const loaded = combinePlan(null, extractPlanBundle(examples))?.fhirBundle as fhirR4.Bundle;
-    const inApp = evaluatePcoMeasures(loaded, new Date("2025-08-01T00:00:00Z"));
+    const inApp = evaluatePcoMeasures(loaded, today);
     expect(inApp.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+    expect(inApp.goals).toHaveLength(2);
   });
 });
