@@ -114,8 +114,9 @@ No setup needed; it's detected by file existence.
 
 ## Quality measures
 
-The Summary tab scores the plan against NCQA's three Person-Centered Outcome measures, for the
-24 months ending today (NCQA uses 12; the longer period fits the test data):
+The Summary tab scores the plan against NCQA's three Person-Centered Outcome measures, over a
+measurement period ending today: 6 months, 1 year, 2 years or 3 years, chosen on the card (NCQA
+uses 1 year; the default, 3 years, fits the test data):
 
 1. **Goal Identification:** a person-centered goal started in the period, with a GAS or PROM
    measure, a baseline score and an action plan.

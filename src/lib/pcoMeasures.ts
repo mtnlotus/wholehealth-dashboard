@@ -93,11 +93,19 @@ export const GAS_BASELINE_CODE = "112296-9";
 /** Follow-up opens 2 weeks after a goal starts and closes 26 weeks after (the CQL's default). */
 export const FOLLOW_UP_START_DAYS = 14;
 export const FOLLOW_UP_END_DAYS = 182;
+/** The measurement periods a user can choose, in months ending today. NCQA reports 12 months. */
+export const MEASUREMENT_PERIODS = [
+  { months: 6, label: "6 months" },
+  { months: 12, label: "1 year" },
+  { months: 24, label: "2 years" },
+  { months: 36, label: "3 years" },
+] as const;
+
 /**
- * The measurement period: this many months ending today. NCQA reports a 12-month year; 24 months
- * keeps the de-identified test notes, which are dated over a longer span, inside the period.
+ * The default measurement period: 3 years, which keeps the de-identified test notes, dated over a
+ * longer span than NCQA's 12 months, inside the period.
  */
-export const MEASUREMENT_PERIOD_MONTHS = 24;
+export const MEASUREMENT_PERIOD_MONTHS = 36;
 
 export const MEASURE_NAMES = {
   1: "Goal Identification",
@@ -252,16 +260,29 @@ function scoreAchieves(s: Score, goal: fhirR4.Goal): boolean | string {
 
 const shortText = (t: string) => (t.length > 48 ? `${t.slice(0, 47)}…` : t);
 
+/**
+ * The day `months` calendar months before `day` (YYYY-MM-DD), on the same day of the month or, if
+ * that month is shorter, its last day: 6 months before Dec 31 is Jun 30, not Jul 1.
+ */
+function monthsBefore(day: string, months: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 - months, 1));
+  const lastDay = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  first.setUTCDate(Math.min(d, lastDay));
+  return toDay(first);
+}
+
 // ─── Evaluation ───────────────────────────────────────────────────────────────
 
 export function evaluatePcoMeasures(
   bundle: fhirR4.Bundle,
   today: Date = new Date(),
+  periodMonths: number = MEASUREMENT_PERIOD_MONTHS,
 ): PcoMeasureReport {
   const end = toDay(today);
-  const startDate = new Date(`${end}T00:00:00Z`);
-  startDate.setUTCMonth(startDate.getUTCMonth() - MEASUREMENT_PERIOD_MONTHS);
-  const period = { start: toDay(startDate), end };
+  const period = { start: monthsBefore(end, periodMonths), end };
 
   const resources = (bundle.entry ?? []).flatMap((e) => (e.resource ? [e.resource] : []));
   const resolve = referenceResolver(bundle);

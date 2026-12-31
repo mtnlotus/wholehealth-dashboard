@@ -203,10 +203,12 @@ export function SummaryTab({ onTabChange }: Props) {
     return dates[0] ?? phpData?.session_date;
   }, [fhirBundle, phpData?.session_date]);
 
-  // NCQA Person-Centered Outcome measures, from the plan's FHIR resources
+  // NCQA Person-Centered Outcome measures, from the plan's FHIR resources, over the chosen period
+  const measurePeriodMonths = useAppStore((s) => s.measurePeriodMonths);
+  const setMeasurePeriodMonths = useAppStore((s) => s.setMeasurePeriodMonths);
   const pcoMeasures = useMemo(
-    () => (fhirBundle ? evaluatePcoMeasures(fhirBundle) : null),
-    [fhirBundle],
+    () => (fhirBundle ? evaluatePcoMeasures(fhirBundle, new Date(), measurePeriodMonths) : null),
+    [fhirBundle, measurePeriodMonths],
   );
 
   if (!phpData) {
@@ -323,7 +325,13 @@ export function SummaryTab({ onTabChange }: Props) {
 
           {/* NCQA Person-Centered Outcome measures */}
           {pcoMeasures && (
-            <QualityMeasuresCard report={pcoMeasures} cardStyle={card} labelStyle={sectionLabel} />
+            <QualityMeasuresCard
+              report={pcoMeasures}
+              periodMonths={measurePeriodMonths}
+              onPeriodChange={setMeasurePeriodMonths}
+              cardStyle={card}
+              labelStyle={sectionLabel}
+            />
           )}
 
           {/* Strengths & Values */}

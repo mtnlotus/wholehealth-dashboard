@@ -2,6 +2,7 @@ import type { fhirR4 } from "@smile-cdr/fhirts";
 import type { PhpData } from "coach-notes";
 import type Client from "fhirclient/lib/Client";
 import { create } from "zustand";
+import { MEASUREMENT_PERIOD_MONTHS } from "../lib/pcoMeasures";
 import { withTestBirthDate, withTestPatientBirthDate } from "../lib/testBirthDate";
 
 export type LaunchMode = "smart" | "patient" | "standalone" | null;
@@ -28,6 +29,9 @@ interface AppState {
   uploadedDocRefs: fhirR4.DocumentReference[];
   // IDs of notes that have already been auto-parsed (persists across tab navigation)
   autoProcessedNoteIds: Set<string>;
+  // The quality measures' period, in months ending today (kept across tab changes)
+  measurePeriodMonths: number;
+  setMeasurePeriodMonths: (months: number) => void;
   // The patient whose EHR plan resources have been loaded at launch (see hooks/useEhrPlan.ts)
   ehrPlanLoadedFor: string | null;
   setEhrPlanLoadedFor: (patientId: string) => void;
@@ -63,6 +67,8 @@ export const useAppStore = create<AppState>((set) => ({
   loadedPlanWarnings: [],
   uploadedDocRefs: [],
   autoProcessedNoteIds: new Set(),
+  measurePeriodMonths: MEASUREMENT_PERIOD_MONTHS,
+  setMeasurePeriodMonths: (months) => set({ measurePeriodMonths: months }),
   ehrPlanLoadedFor: null,
   setEhrPlanLoadedFor: (patientId) => set({ ehrPlanLoadedFor: patientId }),
   fillTestBirthDate: false,
@@ -115,6 +121,7 @@ export const useAppStore = create<AppState>((set) => ({
       uploadedDocRefs: [],
       autoProcessedNoteIds: new Set(),
       ehrPlanLoadedFor: null,
+      measurePeriodMonths: MEASUREMENT_PERIOD_MONTHS,
       fillTestBirthDate: false,
       selectedNoteIds: new Set(),
     }),

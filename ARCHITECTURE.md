@@ -181,8 +181,9 @@ Where it departs from the CQL, and why:
 - **Not checked:** complex care need (a TODO in the CQL too), hospice and long-term care can't be
   told from plan data and are assumed. Death in the period is checked from `Patient.deceased[x]`,
   which `minimalPatient` keeps for this reason.
-- **Measurement period:** the 24 months ending today (`MEASUREMENT_PERIOD_MONTHS`), rather than a
-  reporting year, so the dashboard always shows current status. NCQA uses 12 months; 24 keeps the
+- **Measurement period:** a chosen period ending today (6 months, 1 year, 2 years or 3 years,
+  `MEASUREMENT_PERIODS`), rather than a reporting year, so the dashboard always shows current
+  status. NCQA uses 12 months; the default is 3 years (`MEASUREMENT_PERIOD_MONTHS`) to keep the
   test data's dates in range.
 
 ## Data fetching: React Query over `fhirclient`

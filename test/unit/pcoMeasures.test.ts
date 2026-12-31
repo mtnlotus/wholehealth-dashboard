@@ -3,7 +3,11 @@ import { resolve } from "node:path";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { describe, expect, it } from "vitest";
 import { combinePlan, extractPlanBundle } from "../../src/lib/fhirPlanMerge";
-import { type MeasureStatus, evaluatePcoMeasures } from "../../src/lib/pcoMeasures";
+import {
+  MEASUREMENT_PERIODS,
+  type MeasureStatus,
+  evaluatePcoMeasures,
+} from "../../src/lib/pcoMeasures";
 
 // Synthetic, de-identified data only.
 const TODAY = new Date("2026-06-30T12:00:00Z");
@@ -86,8 +90,9 @@ describe("evaluatePcoMeasures", () => {
       ),
       TODAY,
     );
-    expect(report.period).toEqual({ start: "2024-06-30", end: "2026-06-30" });
-    expect(report.age).toBe(54); // at the period start, as the CQL measures it
+    // The default period is 3 years
+    expect(report.period).toEqual({ start: "2023-06-30", end: "2026-06-30" });
+    expect(report.age).toBe(53); // at the period start, as the CQL measures it
     expect(report.measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
     expect(report.goals[0]).toMatchObject({
       method: "GAS",
@@ -286,8 +291,34 @@ describe("evaluatePcoMeasures", () => {
     expect(evaluatePcoMeasures(b, TODAY).goals[0]?.followUp).toBeUndefined();
     expect(statuses(b)[1]).toBe("not-yet-due");
 
-    const old = bundle(patient(), goal("g1", "2024-01-01"), step("s1", "2024-01-01"));
+    const old = bundle(patient(), goal("g1", "2023-01-01"), step("s1", "2023-01-01"));
     expect(evaluatePcoMeasures(old, TODAY).measures[0]?.status).toBe("not-met");
+  });
+
+  it("measures over the chosen period", () => {
+    // A goal started 8 months before today, followed up a month later
+    const b = bundle(
+      patient(),
+      goal("g1", "2025-10-30"),
+      step("s1", "2025-10-30"),
+      gas("g1", "2025-12-01", 0),
+    );
+    const over = (months: number) => evaluatePcoMeasures(b, TODAY, months);
+    expect(over(6).period).toEqual({ start: "2025-12-30", end: "2026-06-30" });
+    expect(over(6).measures[0]?.status).toBe("not-met");
+    expect(over(12).measures.map((m) => m.status)).toEqual(["met", "met", "met"]);
+    // Month ends stay in their month
+    const yearEnd = new Date("2026-12-31T12:00:00Z");
+    expect(evaluatePcoMeasures(b, yearEnd, 6).period.start).toBe("2026-06-30");
+    expect(evaluatePcoMeasures(b, new Date("2028-02-29T12:00:00Z"), 12).period.start).toBe(
+      "2027-02-28",
+    );
+    expect(MEASUREMENT_PERIODS.map((p) => p.label)).toEqual([
+      "6 months",
+      "1 year",
+      "2 years",
+      "3 years",
+    ]);
   });
 
   it("follows the PCO IG examples, including Type/id references", () => {

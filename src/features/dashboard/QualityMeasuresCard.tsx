@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import {
   type GoalEvaluation,
+  MEASUREMENT_PERIODS,
   type MeasureResult,
   type MeasureStatus,
   type PcoMeasureReport,
@@ -119,22 +120,85 @@ function MeasureRow({ measure }: { measure: MeasureResult }) {
   );
 }
 
+/** The measurement period, as one of MEASUREMENT_PERIODS. */
+function PeriodPicker({
+  months,
+  onChange,
+}: { months: number; onChange: (months: number) => void }) {
+  return (
+    <div
+      // biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a fieldset
+      role="group"
+      aria-label="Measurement period"
+      style={{
+        display: "inline-flex",
+        borderRadius: 99,
+        border: "1px solid var(--color-border)",
+        overflow: "hidden",
+      }}
+    >
+      {MEASUREMENT_PERIODS.map((p, i) => {
+        const selected = p.months === months;
+        return (
+          <button
+            key={p.months}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(p.months)}
+            style={{
+              padding: "2px 10px",
+              background: selected ? "var(--color-active-badge)" : "transparent",
+              color: selected ? "#fff" : "var(--color-text-muted)",
+              border: "none",
+              borderLeft: i > 0 ? "1px solid var(--color-border)" : "none",
+              fontWeight: selected ? 600 : 400,
+              fontSize: 11,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {p.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * NCQA Person-Centered Outcome measures for this patient: Goal Identification, Follow-up and
- * Achievement, each with its status and what's missing.
+ * Achievement, each with its status and what's missing, over a chosen measurement period.
  */
 export function QualityMeasuresCard({
   report,
+  periodMonths,
+  onPeriodChange,
   cardStyle,
   labelStyle,
 }: {
   report: PcoMeasureReport;
+  periodMonths: number;
+  onPeriodChange: (months: number) => void;
   cardStyle: CSSProperties;
   labelStyle: CSSProperties;
 }) {
   return (
     <div style={cardStyle}>
       <div style={labelStyle}>Person-Centered Outcome Measures</div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          flexWrap: "wrap",
+          marginBottom: "0.35rem",
+          fontSize: 11,
+          color: "var(--color-text-muted)",
+        }}
+      >
+        <span>Measurement period</span>
+        <PeriodPicker months={periodMonths} onChange={onPeriodChange} />
+      </div>
       <div style={{ fontSize: 11, color: "var(--color-text-muted)", marginBottom: "0.5rem" }}>
         NCQA measures · {formatDay(report.period.start)} – {formatDay(report.period.end)}
         {report.age !== undefined && ` · Age ${report.age}`}
