@@ -78,17 +78,25 @@ for why two artifacts come out of one parse.
 In production the coaching notes come from the EHR (`DocumentReference`), but parts of the plan
 may already be there as structured data: PCO Goals written by another app, and assessments such
 as a GAD-7 or PHQ-9 recorded as Observations. So in an EHR launch, parsing notes also queries the
-patient's Goals, survey Observations, and Observations of every outcome measure the goals target
-(`src/lib/ehrPlan.ts`). These become an EHR plan bundle that `combinePlan` merges with the notes
+patient's Goals, CarePlans, survey Observations, and Observations of every outcome measure the
+goals target (`src/lib/ehrPlan.ts`). These become an EHR plan bundle that `combinePlan` merges with the notes
 (`src/lib/fhirPlanMerge.ts`), the EHR's copy first. A /dev bundle loaded with `SampleBundleLoader`
 goes through the same merge, so selection works the same in both modes, by what a resource is
 rather than where it came from:
 
 - **Goals:** only PCO goals join the plan (a PCO goal profile, a `person-centered`,
-  `what-matters` or `wellbeing` category from the PCO concepts CodeSystem, or built by
-  coach-notes). Goals with the same description are merged. Other EHR goals can still be shared
+  `what-matters` or `wellbeing` category from the PCO concepts CodeSystem, built by
+  coach-notes, or an EHR goal whose category text or display is "lifestyle", "diet" or
+  "exercise", as Epic codes patient goals locally). Goals with the same description are merged. Other EHR goals can still be shared
   as "Patient Goals", under "Clinical Data".
 - **Assessments about a goal** (readiness, barriers, GAS scores) join only with their goal.
+- **CarePlans** join when their `goal` list includes one of the plan's PCO goals from the EHR (a
+  care plan only for other goals stays out). They are then shared with the action steps and
+  count as that goal's action plan in the quality measures. Epic requires a `category` on
+  CarePlan searches, so it is searched once per category (`carePlanSearchUrls` in
+  `src/config/fhirServers.ts`). The ServiceRequests a joining CarePlan lists as activities are
+  read by id (EHRs restrict ServiceRequest searches) and become the plan's action steps. The
+  Health Records tab lists all of the patient's care plans.
 - **PROM scores** rarely say which goal they measure (`focus` is optional in the PCO IG), so one
   joins if it focuses on a goal or measures one of a goal's `target.measure` codes, from 90 days
   before the goal started (its baseline) onward. The merge then links it to that goal, when only

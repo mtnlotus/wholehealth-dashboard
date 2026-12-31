@@ -248,8 +248,18 @@ describe("isPcoGoal", () => {
     expect(isPcoGoal(goal(category(system, "long-term")))).toBe(true);
   });
 
+  it.each([
+    ["category text", { text: "Lifestyle" }],
+    ["coding display", { coding: [{ system: "urn:oid:1.2.3", code: "2", display: "Diet" }] }],
+    ["padded display", { coding: [{ display: " exercise " }] }],
+  ])("accepts an EHR lifestyle, diet or exercise goal by %s", (_, cat) => {
+    expect(isPcoGoal(goal({ category: [cat] }))).toBe(true);
+  });
+
   it("rejects other goals", () => {
     expect(isPcoGoal(ehrGoal)).toBe(false);
+    expect(isPcoGoal(goal({ category: [{ text: "Lifestyle changes" }] }))).toBe(false);
+    expect(isPcoGoal(goal({ category: [{ coding: [{ code: "diet" }] }] }))).toBe(false);
     expect(isPcoGoal(goal(category("http://example.org/other", "what-matters")))).toBe(false);
     expect(isPcoGoal(goal(category(PCO_CONCEPTS, "mobility")))).toBe(false);
   });

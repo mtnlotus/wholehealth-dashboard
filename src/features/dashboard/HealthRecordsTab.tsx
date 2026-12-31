@@ -1,7 +1,8 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ActiveToggle } from "../../components/ActiveToggle";
 import { EmptyState } from "../../components/EmptyState";
+import { useCarePlans } from "../../hooks/useCarePlans";
 import { useConditions } from "../../hooks/useConditions";
 import { useGoals } from "../../hooks/useGoals";
 import { useMedications } from "../../hooks/useMedications";
@@ -97,6 +98,33 @@ function goalExpressedBy(g: fhirR4.Goal): string {
   return g.expressedBy?.display ?? "—";
 }
 
+function carePlanName(cp: fhirR4.CarePlan): string {
+  const category = cp.category?.[0];
+  return (
+    cp.title ??
+    cp.description ??
+    category?.text ??
+    category?.coding?.find((c) => c.display)?.display ??
+    "Care plan"
+  );
+}
+
+function carePlanCategory(cp: fhirR4.CarePlan): string {
+  const names = (cp.category ?? []).map(
+    (c) => c.text ?? c.coding?.find((cd) => cd.display)?.display ?? c.coding?.[0]?.code,
+  );
+  return names.filter(Boolean).join(", ") || "—";
+}
+
+function carePlanGoals(cp: fhirR4.CarePlan, goals: fhirR4.Goal[]): string {
+  const names = (cp.goal ?? []).map((ref) => {
+    const id = ref.reference?.split("/").pop();
+    const goal = goals.find((g) => g.id && g.id === id);
+    return goal ? goalDescription(goal) : (ref.display ?? ref.reference);
+  });
+  return names.filter(Boolean).join("; ") || "—";
+}
+
 function StatusBadge({ status }: { status: string }) {
   const isActive = status === "active" || status === "accepted";
   return (
@@ -184,10 +212,12 @@ export function HealthRecordsTab() {
 
   const { hasResourceScope } = useSmartScopes();
   const goalsSupported = hasResourceScope("Goal");
+  const carePlansSupported = hasResourceScope("CarePlan");
   const conditionsSupported = hasResourceScope("Condition");
   const medicationsSupported = hasResourceScope("MedicationRequest");
 
   const [goalActiveOnly, setGoalActiveOnly] = useState(true);
+  const [carePlanActiveOnly, setCarePlanActiveOnly] = useState(true);
   const [condActiveOnly, setCondActiveOnly] = useState(true);
   const [medActiveOnly, setMedActiveOnly] = useState(true);
   const [fhirVisible, setFhirVisible] = useState<Set<string>>(new Set());
@@ -202,6 +232,10 @@ export function HealthRecordsTab() {
   }
 
   const { data: goals = [], isLoading: goalsLoading } = useGoals(goalsSupported ? patientId : undefined, goalActiveOnly);
+  const { data: carePlans = [], isLoading: carePlansLoading } = useCarePlans(
+    carePlansSupported ? patientId : undefined,
+    carePlanActiveOnly,
+  );
   const { data: conditions = [], isLoading: conditionsLoading } = useConditions(conditionsSupported ? patientId : undefined, condActiveOnly);
   const { data: medications = [], isLoading: medicationsLoading } = useMedications(medicationsSupported ? patientId : undefined, medActiveOnly);
 
@@ -285,6 +319,79 @@ export function HealthRecordsTab() {
                       </tr>
                     )}
                   </>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>}
+
+      {/* Care Plans */}
+      {carePlansSupported && <div
+        style={{
+          background: "var(--color-bg-card)",
+          borderRadius: "var(--radius-lg)",
+          border: "1px solid var(--color-border-light)",
+          boxShadow: "var(--shadow-card)",
+          overflow: "hidden",
+        }}
+      >
+        <SectionHeader
+          title="Care Plans"
+          total={carePlans.length}
+          activeOnly={carePlanActiveOnly}
+          onToggle={setCarePlanActiveOnly}
+        />
+        {carePlansLoading ? (
+          <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-muted)", fontSize: 13 }}>
+            Loading care plans…
+          </div>
+        ) : carePlans.length === 0 ? (
+          <div style={{ padding: "1.5rem" }}>
+            <EmptyState message="No care plans found for this patient." />
+          </div>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>Care Plan</th>
+                <th style={thStyle}>Category</th>
+                <th style={{ ...thStyle, whiteSpace: "nowrap" }}>Start Date ↓</th>
+                <th style={{ ...thStyle, whiteSpace: "nowrap" }}>End Date</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle}>Goals</th>
+                <th style={thStyle}>FHIR Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carePlans.map((cp, i) => {
+                const key = `careplan-${cp.id ?? i}`;
+                const visible = fhirVisible.has(key);
+                return (
+                  <Fragment key={key}>
+                    <tr>
+                      <td style={{ ...tdStyle, fontWeight: 500, maxWidth: 320 }}>{carePlanName(cp)}</td>
+                      <td style={{ ...tdStyle, color: "var(--color-text-muted)" }}>{carePlanCategory(cp)}</td>
+                      <td style={{ ...tdStyle, color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>{formatDate(cp.period?.start ?? cp.created)}</td>
+                      <td style={{ ...tdStyle, color: "var(--color-text-muted)", whiteSpace: "nowrap" }}>{formatDate(cp.period?.end)}</td>
+                      <td style={tdStyle}><StatusBadge status={cp.status ?? "unknown"} /></td>
+                      <td style={{ ...tdStyle, color: "var(--color-text-muted)", maxWidth: 320 }}>{carePlanGoals(cp, goals)}</td>
+                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
+                        <button type="button" onClick={() => toggleFhir(key)} style={{ fontSize: 11, padding: "2px 10px", borderRadius: 99, border: "1px solid var(--color-border)", background: "transparent", cursor: "pointer", color: "var(--color-text-muted)" }}>
+                          {visible ? "Hide" : "Show"}
+                        </button>
+                      </td>
+                    </tr>
+                    {visible && (
+                      <tr>
+                        <td colSpan={7} style={{ padding: "0.5rem 1rem 1rem", background: "#fafafa" }}>
+                          <pre style={{ margin: 0, fontSize: 12, whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: 400, overflow: "auto", background: "#fff", border: "1px solid var(--color-border)", padding: "0.75rem", borderRadius: "var(--radius-md)" }}>
+                            {JSON.stringify(cp, null, 2)}
+                          </pre>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>

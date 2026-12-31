@@ -1,4 +1,10 @@
 import type { fhirR4 } from "@smile-cdr/fhirts";
+import {
+  activityRequestIds,
+  carePlansForGoals,
+  readServiceRequests,
+  searchCarePlans,
+} from "./ehrCarePlans";
 import { goalMeasureCodes, observationInGoalWindow } from "./fhirPlanMerge";
 import { searchAll } from "./fhirSearch";
 import { isEnteredInError, isGasObservation, isPcoGoal, observationKind } from "./sharePlan";
@@ -24,6 +30,10 @@ export interface EhrPlanInputs {
   goals: fhirR4.Goal[];
   /** Survey Observations, and Observations of the goals' outcome measures. */
   observations: fhirR4.Observation[];
+  /** The patient's CarePlans; only those for one of the plan's PCO goals join the plan. */
+  carePlans?: fhirR4.CarePlan[];
+  /** ServiceRequests read for those CarePlans' activities (their action steps). */
+  serviceRequests?: fhirR4.ServiceRequest[];
   /**
    * Goals from the coaching notes. Their outcome measures (and time spans) also decide which
    * PROM scores from the EHR belong in the plan.
@@ -62,7 +72,10 @@ const refId = (ref: string | undefined, type: string): string | undefined => {
  * - readiness assessments, goal barriers and GAS scores that focus on one of those goals;
  * - PROM scores that focus on one of those goals, or that measure a target of one of those goals
  *   or of a goal from the notes, within that goal's time span. Other PROM-coded Observations,
- *   e.g. a PHQ-9 screening years before any goal, are left out.
+ *   e.g. a PHQ-9 screening years before any goal, are left out;
+ * - CarePlans whose goals include one of those PCO goals (a care plan only for other goals stays
+ *   out), so they are shared with the plan and count as its action plan in the quality measures;
+ * - the ServiceRequests those CarePlans list as activities, which are the plan's action steps.
  * Anything entered in error is left out.
  */
 export function buildEhrPlanBundle(inputs: EhrPlanInputs): fhirR4.Bundle | null {
@@ -121,11 +134,19 @@ export function buildEhrPlanBundle(inputs: EhrPlanInputs): fhirR4.Bundle | null 
     if (obs.id && members.has(obs.id) && !kept.includes(obs)) kept.push(obs);
   }
 
+  const carePlans = carePlansForGoals(inputs.carePlans ?? [], goalIds);
+  const activityIds = new Set(activityRequestIds(carePlans));
+  const serviceRequests = (inputs.serviceRequests ?? []).filter(
+    (sr) => sr.id && activityIds.has(sr.id) && sr.status !== "entered-in-error",
+  );
+
   if (goals.length === 0 && kept.length === 0) return null;
   const resources: fhirR4.Resource[] = [
     ...(inputs.patient ? [minimalPatient(inputs.patient)] : []),
     ...goals,
     ...kept,
+    ...carePlans,
+    ...serviceRequests,
   ];
   return {
     resourceType: "Bundle",
@@ -141,12 +162,20 @@ export interface EhrPlanFetchOptions {
   goals: boolean;
   /** Read the patient's Observations (needs an Observation scope). */
   observations: boolean;
+  /** Read the patient's CarePlans (needs a CarePlan scope). */
+  carePlans?: boolean;
+  /** Read the ServiceRequests those CarePlans list as activities (needs a ServiceRequest scope). */
+  serviceRequests?: boolean;
+  /** The EHR's FHIR base URL, for its search quirks (e.g. Epic's CarePlan categories). */
+  iss?: string;
 }
 
 /**
  * Query the EHR for the inputs of buildEhrPlanBundle: the patient's Goals, their survey
- * Observations, and the Observations of every outcome measure the EHR's or the notes' goals
- * target. A failed search leaves its part empty, so the notes alone still make a plan.
+ * Observations, the Observations of every outcome measure the EHR's or the notes' goals
+ * target, and, when the EHR has PCO goals, the patient's CarePlans (any status) and the
+ * ServiceRequests that the CarePlans for those goals list as activities. A failed search leaves
+ * its part empty, so the notes alone still make a plan.
  */
 export async function fetchEhrPlanInputs(
   fetchPage: FetchPage,
@@ -184,5 +213,24 @@ export async function fetchEhrPlanInputs(
     observations = [...survey, ...measured];
   }
 
-  return { goals, observations, notesGoals };
+  let carePlans: fhirR4.CarePlan[] = [];
+  let serviceRequests: fhirR4.ServiceRequest[] = [];
+  const pcoGoalIds = new Set(goals.filter(isPcoGoal).flatMap((g) => (g.id ? [g.id] : [])));
+  if (options.carePlans && pcoGoalIds.size > 0) {
+    try {
+      carePlans = await searchCarePlans(fetchPage, options.iss, patientId, false);
+    } catch (err) {
+      console.warn("[ehrPlan] CarePlan search failed:", err);
+    }
+    // Action steps: the activities of the CarePlans that will join the plan
+    const ids = activityRequestIds(carePlansForGoals(carePlans, pcoGoalIds));
+    if (options.serviceRequests && ids.length > 0) {
+      serviceRequests = await readServiceRequests(
+        fetchPage as (url: string) => Promise<unknown>,
+        ids,
+      );
+    }
+  }
+
+  return { goals, observations, carePlans, serviceRequests, notesGoals };
 }

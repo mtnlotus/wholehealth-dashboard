@@ -529,7 +529,13 @@ export function ClinicalNotesTab() {
           (url) => fhirRequest(client, url),
           patientId,
           notesGoals,
-          { goals: hasResourceScope("Goal"), observations: hasResourceScope("Observation") },
+          {
+            goals: hasResourceScope("Goal"),
+            observations: hasResourceScope("Observation"),
+            carePlans: hasResourceScope("CarePlan"),
+            serviceRequests: hasResourceScope("ServiceRequest"),
+            iss: client.state.serverUrl,
+          },
         );
         ehrPlanBundle = buildEhrPlanBundle({ ...inputs, patient: pt });
       }

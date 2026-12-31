@@ -244,19 +244,34 @@ export function observationKind(obs: fhirR4.Observation): ObservationKind {
 // ─── Goals and EHR records ────────────────────────────────────────────────────
 
 /**
- * Whether a Goal is a Person-Centered Outcomes goal: it claims a PCO goal profile, has a category
- * from the PCO concepts CodeSystem (person-centered, what-matters or wellbeing), or was built by
- * coach-notes (which tags it with a Mountain Lotus goal type).
+ * EHR goal categories that belong in a Personal Health Plan, matched by name (case ignored) against
+ * a category's text or a coding's display, since EHRs code them locally (e.g. Epic's patient goals).
+ */
+const LIFESTYLE_GOAL_CATEGORIES = new Set(["lifestyle", "diet", "exercise"]);
+
+const isLifestyleCategory = (cat: fhirR4.CodeableConcept) =>
+  [cat.text, ...(cat.coding ?? []).map((c) => c.display)].some(
+    (name) => !!name && LIFESTYLE_GOAL_CATEGORIES.has(name.trim().toLowerCase()),
+  );
+
+/**
+ * Whether a Goal is a Person-Centered Outcomes goal, i.e. part of the plan: it claims a PCO goal
+ * profile, has a category from the PCO concepts CodeSystem (person-centered, what-matters or
+ * wellbeing), was built by coach-notes (which tags it with a Mountain Lotus goal type), or has a
+ * lifestyle, diet or exercise category (by text or display). Such goals join the plan from the
+ * EHR, are shared as PCO Goals, and are counted by the quality measures.
  */
 export function isPcoGoal(goal: fhirR4.Goal): boolean {
   return (
     PCO_GOAL_PROFILES.some((name) => hasProfile(goal, name)) ||
-    (goal.category ?? []).some((cat) =>
-      (cat.coding ?? []).some(
-        (c) =>
-          (c.system === PCO_CONCEPTS_SYSTEM && PCO_GOAL_CATEGORIES.has(c.code ?? "")) ||
-          c.system === GOAL_TYPE_SYSTEM,
-      ),
+    (goal.category ?? []).some(
+      (cat) =>
+        isLifestyleCategory(cat) ||
+        (cat.coding ?? []).some(
+          (c) =>
+            (c.system === PCO_CONCEPTS_SYSTEM && PCO_GOAL_CATEGORIES.has(c.code ?? "")) ||
+            c.system === GOAL_TYPE_SYSTEM,
+        ),
     )
   );
 }

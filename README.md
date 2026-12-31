@@ -59,16 +59,20 @@ is a synthetic plan-resource bundle to try.
 Well-Being Signs, What Matters, PCO goals, action steps, readiness and outcome (GAS / PROM)
 assessments, and goal barriers. Readiness, outcome and barrier observations are shared only along
 with the PCO goals. A Goal is a PCO goal if it claims a PCO goal profile, has a `person-centered`,
-`what-matters` or `wellbeing` category from the PCO concepts CodeSystem, or was built by
-coach-notes. Under **Clinical Data**: patient goals (goals that are not PCO goals), conditions and
+`what-matters` or `wellbeing` category from the PCO concepts CodeSystem, was built by
+coach-notes, or has a category whose text or display is "lifestyle", "diet" or "exercise" (case
+ignored; e.g. Epic patient goals). These goals are also counted by the quality measures. Under **Clinical Data**: patient goals (goals that are not PCO goals), conditions and
 medications. In an EHR launch these come from the patient's Goals (any status), active problem
 list and active `MedicationRequest`s, when those scopes are granted. Only sections with data are
 offered, anything marked `entered-in-error` is never shared, and references to anything left out
 of the share keep only their display.
 
 In an EHR launch, parsing notes also reads the plan resources the EHR already records (PCO Goals,
-assessments, and outcome scores for the goals' measures) and merges them with the notes, the
-EHR's copy winning. See [ARCHITECTURE.md](ARCHITECTURE.md) for the selection rules.
+CarePlans for those goals and the ServiceRequests they list as action steps, assessments, and
+outcome scores for the goals' measures) and merges them with the notes, the EHR's copy winning.
+Reading these needs the `patient/CarePlan.read` and `patient/ServiceRequest.read` scopes, which
+the EHR app registration must allow (e.g. Epic's CarePlan.Search (R4) and ServiceRequest.Read
+(R4) APIs). See [ARCHITECTURE.md](ARCHITECTURE.md) for the selection rules.
 
 ## Scripts
 

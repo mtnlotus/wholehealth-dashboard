@@ -1,11 +1,11 @@
 export const DEFAULT_PATIENT_SMART_SCOPE =
-  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
+  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/CarePlan.read patient/ServiceRequest.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
 
 // export const DEFAULT_PRACTITIONER_SMART_SCOPE =
-//   "launch openid fhirUser user/Patient.read user/DocumentReference.read user/DocumentReference.write user/Binary.read user/Goal.read user/Condition.read user/MedicationRequest.read user/Encounter.read";
+//   "launch openid fhirUser user/Patient.read user/DocumentReference.read user/DocumentReference.write user/Binary.read user/Goal.read user/CarePlan.read user/ServiceRequest.read user/Condition.read user/MedicationRequest.read user/Encounter.read";
 
 export const DEFAULT_PRACTITIONER_SMART_SCOPE =
-  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/DocumentReference.write patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
+  "launch openid fhirUser patient/Patient.read patient/DocumentReference.read patient/DocumentReference.write patient/Binary.read patient/Goal.read patient/CarePlan.read patient/ServiceRequest.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read patient/Encounter.read";
 
 export type AppType = "patient" | "practitioner";
 
@@ -22,6 +22,26 @@ export function ehrVendorForIss(iss: string | undefined): EhrVendor {
   if (/cerner\.com/i.test(iss)) return "cerner";
   return "other";
 }
+
+/**
+ * The CarePlan searches to run for a patient. Epic requires a `category` on CarePlan searches, so
+ * it gets one search per care plan category it supports; other servers get one plain search.
+ * `status=active` limits each search to active care plans.
+ */
+export function carePlanSearchUrls(
+  iss: string | undefined,
+  patientId: string,
+  activeOnly: boolean,
+): string[] {
+  const status = activeOnly ? "&status=active" : "";
+  if (ehrVendorForIss(iss) !== "epic") return [`CarePlan?patient=${patientId}${status}`];
+  return EPIC_CAREPLAN_CATEGORIES.map(
+    (category) => `CarePlan?patient=${patientId}&category=${category}${status}`,
+  );
+}
+
+/** Epic's CarePlan categories: longitudinal, encounter-level, assessment and plan, outpatient. */
+const EPIC_CAREPLAN_CATEGORIES = ["38717003", "734163000", "assess-plan", "736271009"];
 
 interface FhirCredentials {
   clientId?: string;
@@ -97,7 +117,7 @@ export const FHIR_SERVERS: FhirServerConfig[] = [
     iss: "https://fhir-myrecord.cerner.com/r4/ec2458f2-1e24-41c8-b71b-0e701af7583d",
     credentialKey: "oracle-patient",
     scope:
-      "launch/patient openid profile fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read",
+      "launch/patient openid profile fhirUser patient/Patient.read patient/DocumentReference.read patient/Binary.read patient/Goal.read patient/CarePlan.read patient/ServiceRequest.read patient/Observation.read patient/Condition.read patient/MedicationRequest.read",
     appType: "patient",
     label: "Oracle Sandbox",
   },

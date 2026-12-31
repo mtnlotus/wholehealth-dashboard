@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { fhirR4 } from "@smile-cdr/fhirts";
 import { describe, expect, it } from "vitest";
+import { planActionSteps } from "../../src/lib/actionSteps";
 import { buildEhrPlanBundle, fetchEhrPlanInputs, minimalPatient } from "../../src/lib/ehrPlan";
 import {
   combinePlan,
   mergePlanBundles,
   observationInGoalWindow,
 } from "../../src/lib/fhirPlanMerge";
+import { evaluatePcoMeasures } from "../../src/lib/pcoMeasures";
 import { withoutDanglingReferences } from "../../src/lib/sharePlan";
 
 const pco = JSON.parse(
@@ -381,5 +383,208 @@ describe("withoutDanglingReferences in a CarePlan", () => {
     const cp = out.entry?.[1]?.resource as fhirR4.CarePlan;
     expect(cp.activity).toEqual([{ reference: { display: "Walking group" } }]);
     expect(cp.subject.reference).toBe("resource:0");
+  });
+});
+
+describe("EHR lifestyle goals", () => {
+  // Synthetic, de-identified: patient goals as the Epic sandbox returns them, locally coded
+  const epicGoal = (id: string, category: string, text: string): fhirR4.Goal =>
+    ({
+      resourceType: "Goal",
+      id,
+      lifecycleStatus: "active",
+      category: [
+        {
+          coding: [
+            {
+              system: "urn:oid:1.2.840.114350.1.13.0.1.7.4.698084.3",
+              code: "1",
+              display: category,
+            },
+          ],
+          text: category,
+        },
+      ],
+      description: { text },
+      startDate: "2026-06-01",
+      subject: { reference: `Patient/${patient.id}` },
+    }) as fhirR4.Goal;
+
+  it("join the plan and the quality measures; other EHR goals don't", () => {
+    const goals = [
+      epicGoal("lifestyle", "Lifestyle", "Walk 30 minutes a day"),
+      epicGoal("diet", "Diet", "Eat 5 servings of vegetables"),
+      epicGoal("exercise", "Exercise", "Swim twice a week"),
+      epicGoal("clinical", "Clinical", "HbA1c below 7%"),
+    ];
+    const bundle = buildEhrPlanBundle({ patient, goals, observations: [] });
+    expect(ids(bundle).filter((id) => id !== patient.id)).toEqual([
+      "lifestyle",
+      "diet",
+      "exercise",
+    ]);
+
+    const report = evaluatePcoMeasures(bundle as fhirR4.Bundle, new Date("2026-12-31T00:00:00Z"));
+    expect(report.goals.map((g) => g.text)).toEqual([
+      "Walk 30 minutes a day",
+      "Eat 5 servings of vegetables",
+      "Swim twice a week",
+    ]);
+  });
+});
+
+describe("EHR CarePlans", () => {
+  // Synthetic, de-identified data only.
+  const goal = (id: string, category: string): fhirR4.Goal =>
+    ({
+      resourceType: "Goal",
+      id,
+      lifecycleStatus: "active",
+      category: [{ text: category }],
+      description: { text: `Goal ${id}` },
+      startDate: "2026-06-01",
+      subject: { reference: `Patient/${patient.id}` },
+    }) as fhirR4.Goal;
+  const carePlan = (id: string, goalIds: string[], status = "active"): fhirR4.CarePlan =>
+    ({
+      resourceType: "CarePlan",
+      id,
+      status,
+      intent: "plan",
+      subject: { reference: `Patient/${patient.id}` },
+      // Epic writes absolute references
+      goal: goalIds.map((g) => ({ reference: `https://ehr.example.org/fhir/Goal/${g}` })),
+    }) as fhirR4.CarePlan;
+
+  const inputs = {
+    patient,
+    goals: [goal("pco", "Exercise"), goal("clinical", "Clinical")],
+    observations: [],
+    carePlans: [
+      carePlan("forPco", ["pco", "clinical"]),
+      carePlan("forClinical", ["clinical"]),
+      carePlan("noGoals", []),
+      carePlan("inError", ["pco"], "entered-in-error"),
+    ],
+  };
+
+  it("join the plan only when they list one of its PCO goals", () => {
+    expect(ids(buildEhrPlanBundle(inputs))).toEqual([patient.id, "pco", "forPco"]);
+  });
+
+  it("count as the goal's action plan in the quality measures", () => {
+    const plan = combinePlan(null, buildEhrPlanBundle(inputs));
+    const report = evaluatePcoMeasures(plan?.fhirBundle as fhirR4.Bundle, new Date("2026-12-31"));
+    expect(report.goals[0]?.actionPlan).toBe("CarePlan");
+  });
+
+  it("are searched only when the EHR has PCO goals and the CarePlan scope", async () => {
+    const searched: string[] = [];
+    const fetchPage = async (url: string) => {
+      searched.push(url);
+      if (url.startsWith("Goal"))
+        return { resourceType: "Bundle" as const, entry: [{ resource: goal("pco", "Diet") }] };
+      if (url.startsWith("CarePlan"))
+        return { resourceType: "Bundle" as const, entry: [{ resource: carePlan("cp", ["pco"]) }] };
+      return { resourceType: "Bundle" as const };
+    };
+    const found = await fetchEhrPlanInputs(fetchPage, "p1", [], {
+      goals: true,
+      observations: false,
+      carePlans: true,
+      iss: "https://example.org/fhir",
+    });
+    expect(found.carePlans?.map((c) => c.id)).toEqual(["cp"]);
+    expect(searched).toContain("CarePlan?patient=p1");
+
+    searched.length = 0;
+    await fetchEhrPlanInputs(fetchPage, "p1", [], { goals: true, observations: false });
+    expect(searched.some((u) => u.startsWith("CarePlan"))).toBe(false);
+  });
+});
+
+describe("EHR CarePlan action steps", () => {
+  // Synthetic, de-identified data only.
+  const goal = {
+    resourceType: "Goal",
+    id: "walk",
+    lifecycleStatus: "active",
+    category: [{ text: "Exercise" }],
+    description: { text: "Walk 30 minutes a day" },
+    startDate: "2026-06-01",
+    subject: { reference: `Patient/${patient.id}` },
+  } as fhirR4.Goal;
+  const carePlan = (id: string, goalId: string, requestIds: string[]) =>
+    ({
+      resourceType: "CarePlan",
+      id,
+      status: "active",
+      intent: "plan",
+      subject: { reference: `Patient/${patient.id}` },
+      goal: [{ reference: `Goal/${goalId}` }],
+      activity: requestIds.map((r) => ({ reference: { reference: `ServiceRequest/${r}` } })),
+    }) as fhirR4.CarePlan;
+  const request = (id: string, display: string, status = "active") =>
+    ({
+      resourceType: "ServiceRequest",
+      id,
+      status,
+      intent: "plan",
+      code: { text: display },
+      subject: { reference: `Patient/${patient.id}` },
+    }) as fhirR4.ServiceRequest;
+
+  const fetchPage = (reads: string[]) => async (url: string) => {
+    if (url.startsWith("Goal?")) return { resourceType: "Bundle", entry: [{ resource: goal }] };
+    if (url.startsWith("CarePlan?")) {
+      return {
+        resourceType: "Bundle",
+        entry: [
+          { resource: carePlan("cp", "walk", ["sr1", "sr2", "missing"]) },
+          { resource: carePlan("other", "clinical", ["sr3"]) },
+        ],
+      };
+    }
+    reads.push(url);
+    if (url === "ServiceRequest/sr1") return request("sr1", "Walking group");
+    if (url === "ServiceRequest/sr2") return request("sr2", "Old referral", "entered-in-error");
+    if (url === "ServiceRequest/sr3") return request("sr3", "Not for a PCO goal");
+    throw new Error("404");
+  };
+
+  it("reads the linked CarePlans' activities and lists them as action steps", async () => {
+    const reads: string[] = [];
+    const inputs = await fetchEhrPlanInputs(fetchPage(reads) as never, "p1", [], {
+      goals: true,
+      observations: false,
+      carePlans: true,
+      serviceRequests: true,
+      iss: "https://example.org/fhir",
+    });
+    // Only the activities of the CarePlan for the PCO goal are read
+    expect(reads.sort()).toEqual([
+      "ServiceRequest/missing",
+      "ServiceRequest/sr1",
+      "ServiceRequest/sr2",
+    ]);
+
+    const plan = combinePlan(null, buildEhrPlanBundle({ ...inputs, patient }));
+    const steps = plan ? planActionSteps(plan.phpData, plan.fhirBundle) : [];
+    expect(steps.map((s) => [s.source, s.goal.text])).toEqual([
+      ["service-request", "Walking group"],
+    ]);
+    expect(steps[0]?.details).toContain("Supports: Walk 30 minutes a day");
+  });
+
+  it("reads none without the ServiceRequest scope", async () => {
+    const reads: string[] = [];
+    const inputs = await fetchEhrPlanInputs(fetchPage(reads) as never, "p1", [], {
+      goals: true,
+      observations: false,
+      carePlans: true,
+      iss: "https://example.org/fhir",
+    });
+    expect(reads).toEqual([]);
+    expect(inputs.serviceRequests).toEqual([]);
   });
 });
